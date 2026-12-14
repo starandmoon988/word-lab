@@ -1,0 +1,72 @@
+# Word Lab 在线词典查询 Action（OpenAPI 3.1.0）
+# 说明：
+# 1) Custom GPT 零后端即可直接发布，ChatGPT 本身具备强大的多语词义与例句能力；
+# 2) 如果你后续把本项目部署到了 Cloudflare Pages 或 Netlify（仓库内已附带 /api/dict 云函数），
+#    只需把下方 `servers[0].url` 替换成你的真实公网域名，导入 GPT Builder 的 Actions 即可让对话版直接调用同一套有道+DictionaryAPI+Datamuse 词典源。
+
+openapi: 3.1.0
+info:
+  title: Word Lab Dictionary API
+  description: 查询英文单词音标、词性、高频中文释义、近义词及双语例句，用于出题校验与假熟词复盘。
+  version: 1.0.0
+servers:
+  - url: https://your-word-lab.pages.dev
+    description: 替换为你的 Cloudflare Pages 或 Netlify 线上域名
+paths:
+  /api/dict:
+    get:
+      operationId: lookupWordEntry
+      summary: 查询单个英文单词的释义、音标、近义词与双语例句
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: 需要查询的英文单词或短语（建议小写）
+          schema:
+            type: string
+            example: abandon
+      responses:
+        "200":
+          description: 成功返回标准词典词条
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  w:
+                    type: string
+                  zh:
+                    type: string
+                  cnDefinition:
+                    type: string
+                  pos:
+                    type: string
+                  phonetic:
+                    type: string
+                  syn:
+                    type: string
+                  synDetails:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        w:
+                          type: string
+                        pos:
+                          type: string
+                        zh:
+                          type: string
+                  example:
+                    type: string
+                  cnExample:
+                    type: string
+                  definition:
+                    type: string
+                  audioUrl:
+                    type: string
+                  source:
+                    type: string
+        "400":
+          description: 缺少查询参数 q
+        "404":
+          description: 未查到对应词条
