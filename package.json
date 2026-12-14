@@ -1,0 +1,20 @@
+{
+  "name": "word-lab",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node tests/diagnostics.cjs && node --test tests/server.test.mjs",
+    "report": "node report.mjs",
+    "preflight": "node preflight.mjs"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "pdfjs-dist": "4.10.38",
+    "stripe": "23.3.0",
+    "tesseract.js": "5.1.1"
+  }
+}

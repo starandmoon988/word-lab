@@ -1,7 +1,5 @@
-// Run from repository root: node tests/diagnostics.cjs
-// Script-level smoke tests with a minimal simulated DOM. No network or audio.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const noop=()=>{},els=new Map(),el=()=>({value:'',textContent:'',innerHTML:'',parentElement:{},style:{},dataset:{},classList:{add:noop,remove:noop,toggle:noop,contains:()=>false},focus:noop,append:noop,addEventListener:noop,setAttribute:noop,querySelectorAll:()=>[],querySelector:()=>null,children:[],options:[],scrollIntoView:noop});
+const noop=()=>{},els=new Map(),el=()=>({value:'',textContent:'',innerHTML:'',parentElement:{},style:{},dataset:{},classList:{add:noop,remove:noop,toggle:noop,contains:()=>false},insertAdjacentHTML:noop,focus:noop,append:noop,addEventListener:noop,setAttribute:noop,querySelectorAll:()=>[],querySelector:()=>null,children:[],options:[],scrollIntoView:noop});
 const document={documentElement:el(),body:el(),createElement:el,addEventListener:noop,querySelector:()=>null,querySelectorAll:()=>[],getElementById(id){if(!els.has(id))els.set(id,el());return els.get(id)}};
 const ctx=vm.createContext({assert,document,window:{scrollTo:noop,addEventListener:noop},localStorage:{getItem:()=>null,setItem:noop,removeItem:noop},console,setInterval:noop,setTimeout:noop,clearTimeout:noop,clearInterval:noop,navigator:{},location:{},URL,TextEncoder,AbortSignal});
 for(const m of fs.readFileSync('index.html','utf8').matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],ctx);
@@ -24,7 +22,7 @@ extendQuickTest();play();advanceQueue();play();
 console.log([...evidence].map(([w,r])=>[w,diagnosis(r)]));
 assert.equal([...evidence.values()].map(diagnosis).slice(0,5).join(), 'meaning,spell,use,both,unsure');
 goHome();startUnifiedTest('full');assert.equal(evidence.size,0);
-for(let i=0;i<3;i++){play();advanceQueue()}
+for(let i=0;i<3;i++){play();if(activeQueuePos+1<activeQueue.length)advanceQueue()}
 if(quiz.length&&idx<quiz.length&&$('main').innerHTML.includes('id="submit"'))play();
 assert($('main').innerHTML.includes('本次新词诊断'));
 goHome();$('fb-message').value='test';await submitFeedback();
@@ -38,5 +36,22 @@ for(const lang of ["ko","en","zh"]){settings.lang=lang;assert(diagnosticReport()
 localStorage.setItem=()=>{throw Error("quota")};
 const before=db.feedbacks.length;await submitFeedback();assert.equal(db.feedbacks.length,before);assert.equal($("fb-warn").textContent,diagnosticCopy().storage);
 assert(!diagnosticReport().html.includes("全部掌握"));
-console.log('Passed')
+let questions=0;
+for(const lang of ['zh','ko','en']){
+ settings.lang=lang;
+ for(const id of LOCALE_META[lang].examOrder){
+  settings.examType=id;
+  for(const [i,it] of currentExam().words.entries()){
+   for(const q of [makeSetMeaning(it,i),exerciseContext(it,i)]){
+    assert(!q.posOnly && q.q);
+    if(q.type==='single'){
+      assert(q.opts[q.a]);
+      assert.equal(new Set(q.opts).size,4);
+    }
+    questions++;
+   }
+  }
+ }
+}
+console.log('Validated built-in questions',questions);
 })()`,ctx)

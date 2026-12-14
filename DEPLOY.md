@@ -1,0 +1,71 @@
+# Word Lab 内测与商业部署手册
+
+本版本保留单页使用方式。收费、邮箱登录、反馈汇总和云备份需要运行 Node 服务。在 GitHub Pages 合并前端代码只会更新静态体验。建议将正式站放在独立的 HTTPS 域名，测试站与正式站分别使用数据库、邮件配置和支付密钥。
+
+## 1. 本机运行
+
+使用 Node.js 24。在包含 package.json 的文件夹执行以下命令。
+
+```sh
+npm ci --ignore-scripts --omit=optional
+npm test
+npm run preflight
+npm start
+```
+
+打开 http://127.0.0.1:3000 。没有任何凭据也可以使用本地学习、文件识别、Excel 和 JSON。第一次安装需联网。单独打开 index.html 时，PDF 和图像识别组件需要从外部加载。服务端模式提供本地依赖，低版本浏览器可能不支持 PDF 模块。
+
+如需启用服务，复制 .env.example 为 .env 并在本机填写。启动时用 `node --env-file=.env server.mjs`，自检用 `node --env-file=.env preflight.mjs`。不要提交密钥、数据库或带联系方式的导出文件。Node 未自动读取 .env 时，npm start 使用进程环境。
+
+## 2. 版本与数据迁移
+
+- 原站先导出学习 JSON。旧格式仅含原有进度，个人词库的原始文档需另存。新格式会保存个人词库和学习记录，排除反馈与调研联系方式。
+- 新域名与旧域名的浏览器存储独立。到新站的设置中导入备份，检查错词数、历史与自建词库。恢复会替换当前记录，先备份目标设备。请只使用本人或可信来源的备份。
+- 本机数据不会随账号退出而清空。多人共用电脑应使用不同的浏览器配置。云备份为手动整份上传和恢复，不自动合并。上传前在本机以 PBKDF2 和 AES-GCM 加密，备份口令不能找回，上传上限约为 4 MB 密文请求。会员过期后仍可下载或删除已有备份。
+- 默认单批 10 个词。每天 30 个新词，同日复测和错题复习不限次数。整本错题导出免费版限 10 条，本批诊断可单独导出。前端额度按浏览器计算，不能作为强制计费依据。正式付费价值主要依靠服务端控制的云备份。内置词表是示例练习集，部分考试共用词条，宣传时避免称为完整考纲。
+
+## 3. 部署
+
+单实例 Node + SQLite。仅把网站根路径代理到 Node。设置 PUBLIC_ORIGIN 为完整 HTTPS 源，不带路径和尾斜线，设置 DATA_DIR 为可写持久化路径。反向代理限制请求体约 4 MB、开启 TLS 和限流。只有在代理会覆盖 X-Real-IP 且源站不能被外部绕过时才使用 TRUST_PROXY=yes。健康检查为 GET /api/session。
+
+```sh
+docker build -t word-lab:pilot .
+docker volume create wordlab-data
+docker run --name wordlab --restart unless-stopped --env-file .env -e BIND=0.0.0.0 -e DATA_DIR=/data -e PORT=3000 -p 127.0.0.1:3000:3000 -v wordlab-data:/data word-lab:pilot
+```
+
+Docker 为可选方案。部署包不包含真实域名、证书和第三方凭据。启动后用无登录窗口验证页面、语言切换、导入与错误提示，再开放内测。后端不托管仓库原有 Cloudflare 词典函数。联网查词默认关闭，可在“数据与隐私”打开。启用前核实各第三方接口的授权、可达性和数据传输条件。登录邮箱由 Resend 处理。付款跳转 Stripe 托管页。保留依赖许可文件，核实词库、音标、例句及 OCR 训练数据的分发和商用权。
+
+## 4. 分阶段启用
+
+| 功能 | 配置与验收 |
+|---|---|
+| 收集反馈 | FEEDBACK_ENABLED=yes。用户确认后才提交，服务端本地存储 90 天并按小时清理。经营者应配置隐私说明与支持邮箱。调研助手的需求记录仍仅在本机保存。 |
+| 使用统计 | METRICS_ENABLED=yes 和 APP_SECRET。默认不同意。由用户主动在“数据与隐私”勾选。仅记录随机浏览器标识的摘要、UTC 日和事件类型，按日去重，保留 90 天。取消时请求删除。 |
+| 邮箱登录 | 使用密码管理器生成至少 32 字符随机 APP_SECRET。配置已验证的 MAIL_FROM 和 RESEND_API_KEY。验证码 10 分钟有效，最多尝试 5 次。会话 14 天。更换 APP_SECRET 会改变用户标识，需提前设计迁移。 |
+| 支付测试 | 先确认收款主体与服务地区适用性。设置测试 STRIPE_SECRET_KEY、STRIPE_WEBHOOK_SECRET、PRICE_MINOR（最小货币单位，最低 100）、CURRENCY（usd 或 cny）、TERMS_URL、PRIVACY_URL、SUPPORT_EMAIL 和 BILLING_ENABLED=yes。页面应显示 TEST。价格由运营者指定。 |
+| Webhook | 在 Stripe 测试环境注册 HTTPS 站点的 /api/webhook，订阅 checkout.session.completed、checkout.session.async_payment_succeeded、charge.refunded、charge.dispute.created。代理保留原始请求体及 Stripe-Signature。 |
+| 上线 | 真实邮件、测试支付、有效退款、复购、手机测试、隐私与授权核验、数据库恢复演练完成后，才将对应核验标志改为 yes。替换正式商户密钥及端点签名密钥，设置 LIVE_APPROVED=yes。运行 `node --env-file=.env preflight.mjs --live`。自检仅检查配置，不代表外部服务已通过。 |
+
+订单按一次付款 30 天设计，已生效期间不能重复下单，不自动续费。仅在有效签名、订单号、币种、金额和支付状态吻合后开通。成功跳转不授予权限。付款返回后可刷新。全额退款或争议撤销对应订单权益。部分退款、争议胜诉恢复、重复支付和账务差异需人工核对。关闭 BILLING_ENABLED 可暂停新单，保留密钥和通知接收，避免遗漏在途订单。
+
+## 5. 查看反馈和保留情况
+
+仅在受控的服务器终端运行。使用与服务相同的 DATA_DIR。默认汇总报告不列联系人。
+
+```sh
+node --env-file=.env report.mjs
+node --env-file=.env report.mjs --feedback
+node --env-file=.env report.mjs --feedback --contacts
+```
+
+访问、开始、导入、快测完成、全测完成、查看权益和发起支付按每天不同浏览器计数。全测完成至少有一个词参与听写及语境测试。D1 与 D7 统计保留窗口内首次开始测试后第 1 或第 7 天再次开始的设备，尚未观察完的日期返回空值。跨设备会重复计数，未同意统计的用户不在分母中。订单金额为已确认且未撤销订单最小货币单位合计，未扣费用及部分退款，不可作为财务凭证。
+
+## 6. 验收与回滚
+
+- 运行 `npm test` 检查出题结构、跨轮诊断、登录和订单逻辑。浏览器回归需 Python、Playwright、Pillow、python-docx、reportlab、openpyxl 及 DejaVu Sans。安装 Chromium 后执行 `python tests/browser.py`，也可设置 CHROMIUM 为本机浏览器可执行文件路径。
+- 真实设备要验证 Safari、Android 浏览器、内置浏览器的音频权限、英美发音、下载、分享和长扫描文档。测试中断后重新进入、断网及存储空间不足。真实第三方回调和邮件投递必须单独验收。
+- 每日用 SQLite 在线备份或停服后备份完整数据目录（包括 WAL），加密保存在独立位置。保留同版本密钥并定期恢复到隔离环境。不能只复制运行中的主数据库文件。定期核对订单状态。反馈、备份与订单数据的保留和删除须写入实际运营规则。
+- 回滚前关闭新单，备份数据并保留处理回调的服务。回滚至上一稳定镜像和兼容数据库，重新验证登录、备份和退款。切回静态版不会承接登录或订单。
+- 本包未代替法律审核、支付机构开户、数据安全审计或生产运维。若目标市场或主体无法使用上述供应商，应先替换适配器再开放相应功能。
+
