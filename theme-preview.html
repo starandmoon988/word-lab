@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word Lab · 配色方案效果图对比</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--background, #f3f6f4);
+    color: var(--foreground, #1e2d28);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .hidden { display: none !important; }
+  .page { max-width: 1220px; margin: 0 auto; padding: 18px 14px 32px; }
+  .top-bar {
+    background: var(--card, #ffffff);
+    border: 1px solid var(--border, #dce6df);
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+  }
+  .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .top-title { margin: 0; font-size: 20px; font-weight: 700; }
+  .top-sub { margin: 4px 0 0; font-size: 13px; color: var(--muted-foreground, #60726b); }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #cedbd4);
+    background: var(--card, #ffffff);
+    color: var(--foreground, #1e2d28);
+    cursor: pointer;
+    transition: opacity .15s ease;
+  }
+  .btn:hover { opacity: 0.88; }
+  .btn.active {
+    background: var(--primary, #1f7a5b);
+    color: var(--primary-foreground, #ffffff);
+    border-color: var(--primary, #1f7a5b);
+  }
+  .single-controls {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border, #e2ebe5);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tab-scroll {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 2px;
+  }
+  .pill-tab {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border, #d0ded6);
+    background: var(--card, #ffffff);
+    color: var(--foreground, #1e2d28);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .pill-tab.active {
+    background: var(--primary, #1f7a5b);
+    color: var(--primary-foreground, #ffffff);
+    border-color: var(--primary, #1f7a5b);
+  }
+  .screen-tab {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border, #d0ded6);
+    background: transparent;
+    color: var(--muted-foreground, #5f7069);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .screen-tab.active {
+    background: var(--secondary, #e6f4ec);
+    color: var(--secondary-foreground, #1b6b50);
+    border-color: var(--primary, #1f7a5b);
+  }
+  .grid-view {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  @media (max-width: 1060px) {
+    .grid-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 680px) {
+    .grid-view { grid-template-columns: 1fr; }
+  }
+  .theme-card {
+    background: var(--card, #ffffff);
+    border: 1px solid var(--border, #dce6df);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .card-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card-title { margin: 0; font-size: 16px; font-weight: 700; }
+  .badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--secondary, #e7f3ec);
+    color: var(--secondary-foreground, #1b6b50);
+  }
+  .card-tag { margin: 3px 0 0; font-size: 12px; color: var(--muted-foreground, #60726b); }
+  .swatch-row { display: flex; gap: 4px; align-items: center; flex-shrink: 0; padding-top: 2px; }
+  .swatch-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.14);
+    display: inline-block;
+  }
+  .card-desc { margin: 0; font-size: 12px; line-height: 1.55; color: var(--muted-foreground, #5d7067); flex: 1; }
+  .inspect-btn {
+    width: 100%;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #d0ded6);
+    background: var(--secondary, #eef6f1);
+    color: var(--secondary-foreground, #1b6b50);
+    cursor: pointer;
+  }
+  .inspect-btn:hover { opacity: 0.9; }
+
+  /* 单套沉浸预览布局 */
+  .single-view {
+    display: grid;
+    grid-template-columns: 390px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .single-view { grid-template-columns: 1fr; }
+  }
+  .single-left { width: 100%; max-width: 400px; margin: 0 auto; }
+  .detail-card {
+    background: var(--card, #ffffff);
+    border: 1px solid var(--border, #dce6df);
+    border-radius: 18px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .palette-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 560px) {
+    .palette-grid { grid-template-columns: 1fr; }
+  }
+  .token-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #dce6df);
+    background: var(--background, #f6f8f6);
+    color: var(--foreground, #1e2d28);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .token-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .token-box { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0; }
+  .token-hex { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted-foreground, #60726b); }
+  .copy-toast { font-size: 12px; font-weight: 600; color: #15803d; opacity: 0; transition: opacity .18s ease; }
+
+  /* 内部手机效果图画布（忠实还原每套方案真实配色） */
+  .phone-frame {
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    transition: transform .18s ease, box-shadow .18s ease;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .phone-frame:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,0,0,0.12); }
+  .m-header { padding: 13px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .m-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .m-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .m-chip { padding: 3px 9px; border-radius: 999px; font-size: 12px; }
+  .m-stat { padding: 3px 7px; border-radius: 6px; font-size: 12px; }
+  .m-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .m-card { border-radius: 12px; padding: 11px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .m-btn {
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .m-opt { border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+  .m-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .m-bar-bg { height: 7px; border-radius: 999px; overflow: hidden; }
+  .m-bar-fill { height: 100%; border-radius: 999px; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="top-bar">
+      <div class="top-row">
+        <div>
+          <h1 class="top-title">Word Lab · 配色方案效果图</h1>
+          <p class="top-sub">保留绿色主基调（4 套绿色方向进阶 + 1 套非绿备选），对比原版一眼挑出最顺眼的一套</p>
+        </div>
+        <div class="btn-group">
+          <button id="btn-view-grid" type="button" class="btn active" onclick="setView('grid')">并排对比（一眼选款）</button>
+          <button id="btn-view-single" type="button" class="btn" onclick="setView('single')">单套沉浸预览（4界面）</button>
+        </div>
+      </div>
+
+      <div id="single-controls" class="single-controls hidden">
+        <div class="tab-scroll" id="theme-pills"></div>
+        <div class="top-row">
+          <div class="tab-scroll" id="screen-tabs"></div>
+          <span id="copy-toast" class="copy-toast">已复制色值</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="grid-view" class="grid-view"></div>
+
+    <div id="single-view" class="single-view hidden">
+      <div class="single-left" id="single-mockup"></div>
+      <div class="detail-card" id="theme-detail-card"></div>
+    </div>
+  </div>
+
+<script>
+const THEMES = [
+  {
+    id: 'orig',
+    badge: '现状对照',
+    name: '原版 · 冷青墨绿',
+    tagline: '沉稳但略显严肃，偏冷青绿',
+    desc: '护眼且对比度足够，但顶部深青单色块略显厚重，偏向工具/表单气质；点缀色略单调。',
+    headerBg: '#145F59',
+    headerText: '#FFFFFF',
+    headerSub: 'rgba(255,255,255,0.88)',
+    headerStatBg: 'rgba(255,255,255,0.16)',
+    headerTabActiveBg: '#FFFFFF',
+    headerTabActiveText: '#145F59',
+    headerTabBorder: 'rgba(255,255,255,0.36)',
+    primary: '#146E61',
+    primaryText: '#FFFFFF',
+    pageBg: '#F3F7F6',
+    cardBg: '#FFFFFF',
+    subCardBg: '#F7FBFA',
+    border: '#DCE8E4',
+    text: '#203736',
+    muted: '#657875',
+    pillBg: '#E4F4EE',
+    pillText: '#145F59',
+    selBg: '#E1F2EE',
+    selBorder: '#167969',
+    accentBg: '#FFF5D6',
+    accentBorder: '#F7D685',
+    accentText: '#7A4F01',
+    fakeBg: '#FFF6F5',
+    fakeBorder: '#F0C9C4',
+    fakeText: '#8C2A2A',
+    proPrice: '#B83227'
+  },
+  {
+    id: 'dew',
+    badge: '推荐首选',
+    name: '方案 A · 朝露森绿',
+    tagline: '有呼吸感的生命力绿，久看最舒服',
+    desc: '去掉冷青调，改用温润森绿渐变与极淡暖白纸底（#F6F8F5），既有“希望、生机”感，长时间刷词也不刺眼；配暖琥珀标签，年轻且有质感。',
+    headerBg: 'linear-gradient(135deg, #1B6B50 0%, #248464 100%)',
+    headerText: '#FFFFFF',
+    headerSub: 'rgba(255,255,255,0.92)',
+    headerStatBg: 'rgba(255,255,255,0.18)',
+    headerTabActiveBg: '#FFFFFF',
+    headerTabActiveText: '#1B6B50',
+    headerTabBorder: 'rgba(255,255,255,0.40)',
+    primary: '#1F7A5B',
+    primaryText: '#FFFFFF',
+    pageBg: '#F6F8F5',
+    cardBg: '#FFFFFF',
+    subCardBg: '#F4F8F5',
+    border: '#DCE6DF',
+    text: '#1D2F28',
+    muted: '#5D7067',
+    pillBg: '#E6F4EC',
+    pillText: '#1B6B50',
+    selBg: '#E4F4EC',
+    selBorder: '#1F7A5B',
+    accentBg: '#FEF3C7',
+    accentBorder: '#F59E0B',
+    accentText: '#92400E',
+    fakeBg: '#FFF5F4',
+    fakeBorder: '#F3C1BC',
+    fakeText: '#B42318',
+    proPrice: '#C2410C'
+  },
+  {
+    id: 'matcha',
+    badge: '极简轻盈',
+    name: '方案 B · 抹茶青瓷',
+    tagline: '浅色顶部零压迫，精品笔记软件感',
+    desc: '放弃深色顶部大色块，改用浅青瓷 Header（#E8F3EC）配深松绿文字，像 Notion / 高级学习笔记一样轻盈干净，小红书截图颜值极高。',
+    headerBg: 'linear-gradient(135deg, #E8F3EC 0%, #F2F8F4 100%)',
+    headerText: '#1A3A2B',
+    headerSub: '#4D6B5C',
+    headerStatBg: 'rgba(47,110,78,0.10)',
+    headerTabActiveBg: '#2F6E4E',
+    headerTabActiveText: '#FFFFFF',
+    headerTabBorder: '#B7D4C3',
+    primary: '#2F6E4E',
+    primaryText: '#FFFFFF',
+    pageBg: '#F8FAF8',
+    cardBg: '#FFFFFF',
+    subCardBg: '#F3F8F5',
+    border: '#D9E6DD',
+    text: '#1D2E25',
+    muted: '#617469',
+    pillBg: '#E1EFE7',
+    pillText: '#23593E',
+    selBg: '#E5F3EB',
+    selBorder: '#2F6E4E',
+    accentBg: '#FDF2E3',
+    accentBorder: '#E6AF65',
+    accentText: '#8C5214',
+    fakeBg: '#FEF2F2',
+    fakeBorder: '#FECACA',
+    fakeText: '#B91C1C',
+    proPrice: '#C2410C'
+  },
+  {
+    id: 'mint',
+    badge: '清爽活力',
+    name: '方案 C · 薄荷晴空',
+    tagline: '在原青绿基础上提亮减沉重，更轻快',
+    desc: '保留你原本喜欢的青绿方向，只把明度提亮一档（#0E8A72 → #17A589），立刻摆脱沉闷感，更有备考冲刺的明亮干劲。',
+    headerBg: 'linear-gradient(135deg, #0D826B 0%, #17A589 100%)',
+    headerText: '#FFFFFF',
+    headerSub: 'rgba(255,255,255,0.92)',
+    headerStatBg: 'rgba(255,255,255,0.18)',
+    headerTabActiveBg: '#FFFFFF',
+    headerTabActiveText: '#0D826B',
+    headerTabBorder: 'rgba(255,255,255,0.42)',
+    primary: '#0E8A72',
+    primaryText: '#FFFFFF',
+    pageBg: '#F2FAF8',
+    cardBg: '#FFFFFF',
+    subCardBg: '#EFF8F6',
+    border: '#CEE9E2',
+    text: '#13342E',
+    muted: '#577872',
+    pillBg: '#DCF5EE',
+    pillText: '#0A6E5A',
+    selBg: '#DBF5EE',
+    selBorder: '#0E8A72',
+    accentBg: '#FFF3DB',
+    accentBorder: '#F3B74B',
+    accentText: '#8F5600',
+    fakeBg: '#FFF3F2',
+    fakeBorder: '#F5C2BE',
+    fakeText: '#B42318',
+    proPrice: '#C83E2B'
+  },
+  {
+    id: 'olive',
+    badge: '英伦书房',
+    name: '方案 D · 橄榄书房',
+    tagline: '暖米纸张底 + 剑桥墨绿，极具辨识度',
+    desc: '用近似纸质单词书的暖米白底（#F8F6F0），配合沉稳橄榄绿与古铜金，夜间护眼一流，同时和市面上冷白 App 拉开鲜明高级感。',
+    headerBg: 'linear-gradient(135deg, #234E3F 0%, #2E6250 100%)',
+    headerText: '#FFFDF7',
+    headerSub: 'rgba(255,253,247,0.88)',
+    headerStatBg: 'rgba(255,255,255,0.14)',
+    headerTabActiveBg: '#FFFDF7',
+    headerTabActiveText: '#234E3F',
+    headerTabBorder: 'rgba(255,255,255,0.34)',
+    primary: '#2A5C4A',
+    primaryText: '#FFFFFF',
+    pageBg: '#F8F6F0',
+    cardBg: '#FFFEFA',
+    subCardBg: '#F5F2EA',
+    border: '#E4DDD0',
+    text: '#252C28',
+    muted: '#6C6A60',
+    pillBg: '#EAECE2',
+    pillText: '#264D3E',
+    selBg: '#E8F0EB',
+    selBorder: '#2A5C4A',
+    accentBg: '#FBF0D9',
+    accentBorder: '#D9A14E',
+    accentText: '#7D4E0D',
+    fakeBg: '#FDF2F0',
+    fakeBorder: '#EBC2BA',
+    fakeText: '#9E2A20',
+    proPrice: '#A94420'
+  },
+  {
+    id: 'indigo',
+    badge: '非绿备选',
+    name: '方案 E · 晴空靛蓝',
+    tagline: '经典高效工具蓝，冷静理智',
+    desc: '如果考虑跳出绿色系，这是教育工具转化最稳的方向：明快靛蓝配极浅冷灰白与暖橙提醒，适合商务英语与考研群体。',
+    headerBg: 'linear-gradient(135deg, #214BB5 0%, #3466E0 100%)',
+    headerText: '#FFFFFF',
+    headerSub: 'rgba(255,255,255,0.90)',
+    headerStatBg: 'rgba(255,255,255,0.16)',
+    headerTabActiveBg: '#FFFFFF',
+    headerTabActiveText: '#214BB5',
+    headerTabBorder: 'rgba(255,255,255,0.38)',
+    primary: '#2557D6',
+    primaryText: '#FFFFFF',
+    pageBg: '#F5F7FC',
+    cardBg: '#FFFFFF',
+    subCardBg: '#F4F7FD',
+    border: '#DBE3F4',
+    text: '#1B263B',
+    muted: '#5D6C87',
+    pillBg: '#E7EFFD',
+    pillText: '#1F49B8',
+    selBg: '#E6EEFD',
+    selBorder: '#2557D6',
+    accentBg: '#FFF2E2',
+    accentBorder: '#F4A261',
+    accentText: '#9C4212',
+    fakeBg: '#FFF3F2',
+    fakeBorder: '#F3C1BC',
+    fakeText: '#B42318',
+    proPrice: '#D14925'
+  }
+];
+
+let currentView = 'grid';
+let selectedThemeId = 'dew';
+let selectedScreen = 'home';
+
+const SCREENS = [
+  { id: 'home', label: '① 首页与定制' },
+  { id: 'quiz', label: '② 答题与解析' },
+  { id: 'finish', label: '③ 假会词结算' },
+  { id: 'pro', label: '④ Pro 抢购弹窗' }
+];
+
+function renderMockup(t, screen = 'home') {
+  if (screen === 'quiz') {
+    return `
+    <div class="phone-frame" style="background:${t.pageBg};color:${t.text};border:1px solid ${t.border};">
+      <div class="m-body">
+        <div class="m-card" style="background:${t.cardBg};border:1px solid ${t.border};">
+          <div class="m-row">
+            <span class="m-chip" style="background:${t.pillBg};color:${t.pillText};font-weight:700;">第一轮 · 中文识义</span>
+            <span style="font-size:12px;font-weight:700;">3 / 10</span>
+          </div>
+          <div class="m-bar-bg" style="background:${t.border};"><div class="m-bar-fill" style="width:35%;background:${t.primary};"></div></div>
+          <div style="font-size:16px;font-weight:700;padding-top:4px;">“mitigate” 的中文意思是？</div>
+          <div class="m-opt" style="background:${t.cardBg};border:1px solid ${t.border};">A. 激增；迅速繁殖</div>
+          <div class="m-opt" style="background:${t.selBg};border:1.5px solid ${t.selBorder};font-weight:600;">B. 缓和；减轻（痛苦或风险）</div>
+          <div class="m-opt" style="background:${t.cardBg};border:1px solid ${t.border};">C. 史无前例的；空前的</div>
+          <div style="background:${t.subCardBg};border-left:4px solid ${t.primary};padding:8px 10px;border-radius:0 8px 8px 0;font-size:12px;">
+            <div style="color:${t.primary};font-weight:700;">✓ 回答正确 · /ˈmɪtɪɡeɪt/ (动词)</div>
+            <div style="color:${t.muted};margin-top:2px;">例句：Planting urban trees helps mitigate heat.</div>
+          </div>
+          <div class="m-btn" style="background:${t.primary};color:${t.primaryText};">下一题 →</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if (screen === 'finish') {
+    return `
+    <div class="phone-frame" style="background:${t.pageBg};color:${t.text};border:1px solid ${t.border};">
+      <div class="m-body">
+        <div class="m-card" style="background:${t.cardBg};border:1px solid ${t.border};">
+          <div style="font-size:12px;color:${t.muted};font-weight:600;">本轮完成</div>
+          <div class="m-row">
+            <span style="font-size:24px;font-weight:800;">7 / 10</span>
+            <span style="font-size:12px;color:${t.muted};">正确率 70% · 用时 1分42秒</span>
+          </div>
+          <div style="background:${t.fakeBg};border:1px solid ${t.fakeBorder};border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;">
+            <div style="font-size:12px;font-weight:700;color:${t.fakeText};">💥 筛出 3 个假会词（已入错题本）：</div>
+            <div class="m-chips">
+              <span class="m-chip" style="background:#fff;border:1px solid ${t.fakeBorder};color:${t.fakeText};">ephemeral · 短暂的</span>
+              <span class="m-chip" style="background:#fff;border:1px solid ${t.fakeBorder};color:${t.fakeText};">scrutinize · 审查</span>
+              <span class="m-chip" style="background:#fff;border:1px solid ${t.fakeBorder};color:${t.fakeText};">tender · 投标</span>
+            </div>
+          </div>
+          <div class="m-grid2">
+            <div class="m-btn" style="background:${t.primary};color:${t.primaryText};">复制假会词战绩</div>
+            <div class="m-btn" style="background:${t.cardBg};color:${t.primary};border:1px solid ${t.border};">导出 Excel</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if (screen === 'pro') {
+    return `
+    <div class="phone-frame" style="background:${t.pageBg};color:${t.text};border:1px solid ${t.border};">
+      <div style="background:${t.headerBg};color:${t.headerText};padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-weight:700;font-size:14px;">Word Lab Pro</div>
+          <div style="font-size:12px;color:${t.headerSub};">每天免费测 10 词 · Pro 不限词数</div>
+        </div>
+        <span class="m-stat" style="background:${t.headerStatBg};">关闭</span>
+      </div>
+      <div class="m-body" style="background:${t.cardBg};">
+        <div style="background:${t.accentBg};border:1px solid ${t.accentBorder};color:${t.accentText};border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:7px;">
+          <div style="font-size:12px;font-weight:600;">🔥 早鸟 6 折限时开抢 · 每日 09:00 限量 5,000 份</div>
+          <div class="m-chips">
+            <span class="m-chip" style="background:${t.primary};color:${t.primaryText};font-weight:700;">早鸟</span>
+            <span class="m-chip" style="background:#fff;border:1px solid ${t.border};color:${t.text};">补贴</span>
+            <span class="m-chip" style="background:#fff;border:1px solid ${t.border};color:${t.text};">正价</span>
+          </div>
+        </div>
+        <div class="m-grid2">
+          <div style="background:${t.subCardBg};border:1px solid ${t.border};border-radius:10px;padding:10px;">
+            <div style="font-size:12px;font-weight:700;">90天 · 考季冲刺</div>
+            <div style="font-size:18px;font-weight:800;color:${t.proPrice};margin-top:2px;">¥19.9 <span style="font-size:12px;font-weight:400;text-decoration:line-through;color:${t.muted};">¥33</span></div>
+          </div>
+          <div style="background:${t.selBg};border:1.5px solid ${t.primary};border-radius:10px;padding:10px;">
+            <div style="font-size:12px;font-weight:700;">全年 · 12个月</div>
+            <div style="font-size:18px;font-weight:800;color:${t.proPrice};margin-top:2px;">¥69.9 <span style="font-size:12px;font-weight:400;text-decoration:line-through;color:${t.muted};">¥118</span></div>
+          </div>
+        </div>
+        <div class="m-btn" style="background:${t.primary};color:${t.primaryText};">立即激活 Pro</div>
+      </div>
+    </div>`;
+  }
+
+  return `
+  <div class="phone-frame" style="background:${t.pageBg};color:${t.text};border:1px solid ${t.border};">
+    <div class="m-header" style="background:${t.headerBg};color:${t.headerText};">
+      <div class="m-row">
+        <span style="font-size:12px;font-weight:700;opacity:.85;">WORD LAB</span>
+        <span class="m-chip" style="background:${t.accentBg};color:${t.accentText};border:1px solid ${t.accentBorder};font-weight:700;">免费 · 剩7/10词</span>
+      </div>
+      <div>
+        <div style="font-size:16px;font-weight:700;">雅思 IELTS · 截图词汇自测</div>
+        <div style="font-size:12px;color:${t.headerSub};margin-top:2px;">用最短时间，查出背过却没记住的词</div>
+      </div>
+      <div class="m-chips">
+        <span class="m-chip" style="background:${t.headerTabActiveBg};color:${t.headerTabActiveText};font-weight:700;">雅思</span>
+        <span class="m-chip" style="background:${t.headerStatBg};border:1px solid ${t.headerTabBorder};">四六级</span>
+        <span class="m-chip" style="background:${t.headerStatBg};border:1px solid ${t.headerTabBorder};">考研</span>
+        <span class="m-chip" style="background:${t.headerStatBg};border:1px solid ${t.headerTabBorder};">商务BEC</span>
+      </div>
+      <div class="m-chips">
+        <span class="m-stat" style="background:${t.headerStatBg};">词库 <b>50</b></span>
+        <span class="m-stat" style="background:${t.headerStatBg};">错题 <b>3</b></span>
+        <span class="m-stat" style="background:${t.headerStatBg};">用时 <b>3分</b></span>
+      </div>
+    </div>
+
+    <div class="m-body">
+      <div class="m-card" style="background:${t.cardBg};border:1px solid ${t.border};">
+        <div class="m-row">
+          <span class="m-chip" style="background:${t.pillBg};color:${t.pillText};font-weight:700;">今天背什么，就测什么</span>
+          <span style="font-size:12px;color:${t.muted};">离线识图</span>
+        </div>
+        <div class="m-row">
+          <div class="m-btn" style="flex:1;background:${t.primary};color:${t.primaryText};">＋ 上传单词截图</div>
+          <div class="m-btn" style="background:${t.cardBg};color:${t.primary};border:1px solid ${t.border};">识别文字</div>
+        </div>
+      </div>
+
+      <div class="m-card" style="background:${t.cardBg};border:1px solid ${t.border};">
+        <div class="m-row">
+          <span style="font-size:13px;font-weight:700;">按时间定制测试</span>
+          <span style="font-size:12px;color:${t.muted};">预计 2 分钟</span>
+        </div>
+        <div class="m-chips">
+          <span class="m-chip" style="background:${t.primary};color:${t.primaryText};font-weight:600;">⚡ 3分钟 (10词)</span>
+          <span class="m-chip" style="background:${t.subCardBg};border:1px solid ${t.border};">☕ 8分钟</span>
+          <span class="m-chip" style="background:${t.subCardBg};border:1px solid ${t.border};">🎯 全套</span>
+        </div>
+        <div class="m-row" style="background:${t.subCardBg};border:1px solid ${t.border};border-radius:8px;padding:7px 9px;font-size:12px;">
+          <span style="font-weight:600;">☑ ① 词义识别</span>
+          <span style="color:${t.muted};">第1套 · 基础识义</span>
+        </div>
+        <div class="m-btn" style="background:${t.primary};color:${t.primaryText};">开始定制测试</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderGrid() {
+  document.getElementById('grid-view').innerHTML = THEMES.map(t => `
+    <div class="theme-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title-row">
+            <h2 class="card-title">${t.name}</h2>
+            <span class="badge">${t.badge}</span>
+          </div>
+          <p class="card-tag">${t.tagline}</p>
+        </div>
+        <div class="swatch-row">
+          <span class="swatch-dot" style="background:${t.primary}" title="主色"></span>
+          <span class="swatch-dot" style="background:${t.pageBg}" title="背景"></span>
+          <span class="swatch-dot" style="background:${t.pillBg}" title="浅底"></span>
+          <span class="swatch-dot" style="background:${t.accentBg}" title="点缀"></span>
+        </div>
+      </div>
+      ${renderMockup(t, 'home')}
+      <p class="card-desc">${t.desc}</p>
+      <button type="button" class="inspect-btn" onclick="inspectTheme('${t.id}')">查看此套 4 界面大图 & 色值 →</button>
+    </div>
+  `).join('');
+}
+
+function copyHex(hex) {
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(hex).then(() => {
+      const el = document.getElementById('copy-toast');
+      el.textContent = '已复制 ' + hex;
+      el.style.opacity = '1';
+      setTimeout(() => { el.style.opacity = '0'; }, 1400);
+    }).catch(() => {});
+  }
+}
+
+function renderSingle() {
+  const t = THEMES.find(x => x.id === selectedThemeId) || THEMES[1];
+  document.getElementById('theme-pills').innerHTML = THEMES.map(item => `
+    <button type="button" onclick="selectTheme('${item.id}')" class="pill-tab ${item.id === t.id ? 'active' : ''}">${item.name}</button>
+  `).join('');
+
+  document.getElementById('screen-tabs').innerHTML = SCREENS.map(s => `
+    <button type="button" onclick="selectScreen('${s.id}')" class="screen-tab ${s.id === selectedScreen ? 'active' : ''}">${s.label}</button>
+  `).join('');
+
+  document.getElementById('single-mockup').innerHTML = renderMockup(t, selectedScreen);
+
+  const tokens = [
+    ['主按钮 / 强调色', t.primary],
+    ['页面背景底色', t.pageBg],
+    ['卡片边框线', t.border],
+    ['正文文字色', t.text],
+    ['次要说明文字', t.muted],
+    ['浅色标签胶囊', t.pillBg],
+    ['选中态背景', t.selBg],
+    ['免费额度 / 早鸟点缀', t.accentBg],
+    ['假会词警示底色', t.fakeBg],
+    ['价格强调色', t.proPrice]
+  ];
+
+  document.getElementById('theme-detail-card').innerHTML = `
+    <div style="padding-bottom:12px;border-bottom:1px solid var(--border, #e2ebe5);">
+      <div class="card-title-row">
+        <h2 style="margin:0;font-size:18px;font-weight:700;">${t.name}</h2>
+        <span class="badge">${t.badge}</span>
+      </div>
+      <p class="card-desc" style="margin-top:6px;">${t.desc}</p>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:600;color:var(--muted-foreground, #60726b);margin-bottom:8px;">核心色板（点击色块可复制 Hex）</div>
+      <div class="palette-grid">
+        ${tokens.map(([label, hex]) => `
+          <button type="button" onclick="copyHex('${hex}')" class="token-btn">
+            <span class="token-left">
+              <span class="token-box" style="background:${hex};"></span>
+              <span>${label}</span>
+            </span>
+            <span class="token-hex">${hex}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function setView(v) {
+  currentView = v;
+  const isGrid = v === 'grid';
+  document.getElementById('grid-view').classList.toggle('hidden', !isGrid);
+  document.getElementById('single-view').classList.toggle('hidden', isGrid);
+  document.getElementById('single-controls').classList.toggle('hidden', isGrid);
+  document.getElementById('btn-view-grid').classList.toggle('active', isGrid);
+  document.getElementById('btn-view-single').classList.toggle('active', !isGrid);
+  if (!isGrid) renderSingle();
+}
+
+function inspectTheme(id) {
+  selectedThemeId = id;
+  selectedScreen = 'home';
+  setView('single');
+}
+function selectTheme(id) {
+  selectedThemeId = id;
+  renderSingle();
+}
+function selectScreen(s) {
+  selectedScreen = s;
+  renderSingle();
+}
+
+renderGrid();
+</script>
+</body>
+</html>
