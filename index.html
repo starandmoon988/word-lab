@@ -264,6 +264,15 @@ button.status-undo-btn:hover{background:#E8F3EC}
   body.home-view #import-panel textarea{flex:1 1 64px;height:auto;min-height:58px;max-height:220px}
   body.home-view #main{flex:0 0 auto}
 }
+
+.diagnostic{margin:18px 0;padding:16px;background:#f3f8f5;border-radius:14px;overflow-wrap:anywhere}
+.diagnostic summary{cursor:pointer;color:#23583e;font-weight:600;padding:12px 0}
+.diagnostic details{border-top:1px solid #d6e6db}
+.diagnostic ul{padding:0;margin:0;list-style:none}
+.diagnostic li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:8px 0}
+.diagnostic li span{font-size:14px;color:#405947}
+.confidence{display:inline-flex;align-items:center;gap:6px;min-height:42px;cursor:pointer}
+.confidence input{width:18px;height:18px;accent-color:#2F6E4E}
 </style>
 </head>
 <body class="home-view">
@@ -1154,7 +1163,6 @@ const I18N={
     fbContactPh:'联系方式（选填，如邮箱/微信，方便回访）',
     fbSubmitBtn:'提交反馈',
     fbEmptyWarn:'请先填写具体建议或遇到的问题。',
-    fbSavedMsg:'✓ 已收到并记录你的反馈！感谢帮忙把工具打磨得更顺手。',
     fbHistoryTitle:n=>`已提交记录 (${n})`,
     fbCopyBtn:'复制反馈记录',
     fbCopiedMsg:'已复制反馈内容，可直接粘贴发送！',
@@ -1192,10 +1200,7 @@ const I18N={
     ansRight:'✓ 回答正确',ansWrong:'✗ 回答错误',ansCorrectLbl:'正确答案：',ansAddedNote:n=>`已自动加入错题本，将安排 ${n} 次变式复测。`,
     finTitle:'本轮完成',finStat:(acc,dur,tot)=>`正确率 <b>${acc}%</b> · 用时 <b>${dur}</b> · 今日累计 <b>${tot}</b>`,
     finDoneQueue:n=>`✓ 已完成本次定制的 ${n} 项测试。`,
-    finFakeBox:n=>`💥 筛出 ${n} 个假熟词（已入错题本）：`,
-    finZeroFake:'🎉 <b>0 个假熟词</b>，全部掌握！',
     finCopyBtn:'复制战绩',finCopied:'已复制战绩文案！',
-    shareText:(exName,total,fakeCount,acc,dur,totDur)=>`【背了个寂寞？${exName} 假熟词反测实录】\n今天自测 ${total} 个词，当场筛出 ${fakeCount} 个「假熟词」！\n✅ 真实掌握率：${acc}%（本次用时 ${dur}）\n⏳ 累计学习时长：${totDur}\n错词已自动关进 Excel 错题本，拒绝虚假努力！`,
     tfOpts:['正确','错误'],
     errStatusKey:'重点复习',errStatusRetest:'待变式复测',errStatusOk:'初步巩固',
     durSec:s=>s+'秒',durMin:(m,r)=>r?`${m}分${r}秒`:`${m}分`,
@@ -1232,7 +1237,6 @@ const I18N={
     ccStep2Opts:['推出对应行业高频词包','补充真实行业例句与搭配','提升专业术语截图识别率','先这样，够用了'],
     ccStep3:'谢谢分享！如果要记录这条需求，方便留一个称呼或联系邮箱吗？（完全自愿，可直接跳过匿名保存）',
     ccStep3Opts:['暂不留联系方式（匿名保存）'],
-    ccThanks:'✓ 我们会将您的个性化需求反馈给开发团队，感谢您的反馈！',
     ccExportResearchBtn:'导出调研记录',
     ccResearchCount:n=>`已采集调研 ${n} 条`
   },
@@ -1333,7 +1337,6 @@ const I18N={
     fbContactPh:'연락처 (선택 사항: 이메일 등)',
     fbSubmitBtn:'의견 등록',
     fbEmptyWarn:'먼저 의견을 입력해 주세요.',
-    fbSavedMsg:'✓ 소중한 의견이 저장되었습니다! 다음 업데이트에 반영하겠습니다.',
     fbHistoryTitle:n=>`등록된 의견 (${n})`,
     fbCopyBtn:'내용 복사',
     fbCopiedMsg:'의견 내용이 클립보드에 복사되었습니다.',
@@ -1371,10 +1374,7 @@ const I18N={
     ansRight:'✓ 정답입니다',ansWrong:'✗ 오답입니다',ansCorrectLbl:'정답:',ansAddedNote:n=>`오답노트에 저장되었습니다. 앞으로 ${n}회 변형 복습이 배정됩니다.`,
     finTitle:'라운드 완료',finStat:(acc,dur,tot)=>`정확도 <b>${acc}%</b> · 소요 <b>${dur}</b> · 오늘 누적 <b>${tot}</b>`,
     finDoneQueue:n=>`✓ 선택한 ${n}개 맞춤 테스트를 모두 완료했습니다.`,
-    finFakeBox:n=>`💥 눈에만 익은 단어 ${n}개 발견 (오답노트 자동 저장):`,
-    finZeroFake:'🎉 <b>눈에만 익은 단어 0개</b>! 전부 정확히 알고 있어요.',
     finCopyBtn:'결과 복사',finCopied:'학습 기록 요약이 복사되었습니다!',
-    shareText:(exName,total,fakeCount,acc,dur,totDur)=>`[Word Lab · ${exName} 단어 자가 점검]\n오늘 ${total}개 테스트해서 눈에만 익은 단어 ${fakeCount}개를 잡아냈어요!\n✅ 실제 정답률: ${acc}% (${dur})\n⏳ 누적 학습 시간: ${totDur}\n오답은 Excel 오답노트로 바로 정리 완료!`,
     tfOpts:['맞다','틀리다'],
     errStatusKey:'집중 복습',errStatusRetest:'재확인 대기',errStatusOk:'기초 완료',
     durSec:s=>s+'초',durMin:(m,r)=>r?`${m}분 ${r}초`:`${m}분`,
@@ -1411,7 +1411,6 @@ const I18N={
     ccStep2Opts:['전용 핵심 단어팩 추가','실무 예문과 연어(Collocation) 제공','전문 용어 스크린샷 인식 강화','지금 구성으로도 충분해요'],
     ccStep3:'감사합니다! 추후 개발 시 참고할 수 있도록 연락처를 남기실래요? (완전 선택 사항이며 익명 저장도 가능합니다)',
     ccStep3Opts:['연락처 없이 익명으로 저장'],
-    ccThanks:'✓ 말씀해 주신 맞춤 요구 사항을 개발팀에 전달하겠습니다. 소중한 의견 감사합니다!',
     ccExportResearchBtn:'리서치 기록 엑셀 저장',
     ccResearchCount:n=>`수집된 리서치 ${n}건`
   },
@@ -1512,7 +1511,6 @@ const I18N={
     fbContactPh:'Contact (optional, email or handle)',
     fbSubmitBtn:'Submit Feedback',
     fbEmptyWarn:'Please write a brief note before submitting.',
-    fbSavedMsg:'✓ Thank you! Your feedback has been saved for future updates.',
     fbHistoryTitle:n=>`Saved Notes (${n})`,
     fbCopyBtn:'Copy Notes',
     fbCopiedMsg:'Feedback copied to clipboard.',
@@ -1550,10 +1548,7 @@ const I18N={
     ansRight:'✓ Correct',ansWrong:'✗ Incorrect',ansCorrectLbl:'Answer:',ansAddedNote:n=>`Added to Mistake Bank (${n} variant retests scheduled).`,
     finTitle:'Round Complete',finStat:(acc,dur,tot)=>`Accuracy <b>${acc}%</b> · Time <b>${dur}</b> · Today total <b>${tot}</b>`,
     finDoneQueue:n=>`✓ Finished all ${n} custom round(s).`,
-    finFakeBox:n=>`💥 Caught ${n} false-familiar word(s) (saved to Mistakes):`,
-    finZeroFake:'🎉 <b>0 false-familiar words</b>—solid mastery!',
     finCopyBtn:'Copy Summary',finCopied:'Summary copied to clipboard!',
-    shareText:(exName,total,fakeCount,acc,dur,totDur)=>`[Word Lab · ${exName} Self-Test]\nTested ${total} words today and caught ${fakeCount} false-familiar word(s)!\n✅ True accuracy: ${acc}% (${dur})\n⏳ Total study time: ${totDur}\nMistakes saved to Excel for focused review.`,
     tfOpts:['True','False'],
     errStatusKey:'Priority',errStatusRetest:'Retest Due',errStatusOk:'Reinforced',
     durSec:s=>s+'s',durMin:(m,r)=>r?`${m}m ${r}s`:`${m}m`,
@@ -1590,7 +1585,6 @@ const I18N={
     ccStep2Opts:['Curated domain core lists','Real workplace sentences & collocations','Better OCR for technical terms','Current flow works fine'],
     ccStep3:'Thanks! Leave an optional contact if you would like updates if we build this pack, or save anonymously:',
     ccStep3Opts:['Save anonymously (no contact)'],
-    ccThanks:'✓ Thank you! We will share your personalized needs with our development team.',
     ccExportResearchBtn:'Export Research (.xlsx)',
     ccResearchCount:n=>`${n} research note(s) saved`
   }
@@ -1757,11 +1751,12 @@ function conciergeReply(text,isSkip=false,inFinish=false){
   }else if(conciergeState.step===2){
     if(!isSkip)conciergeState.answers.need=val;
     conciergeState.step=3;
+    if(!FEEDBACK_ENDPOINT){conciergeReply('',true,inFinish);return}
     conciergeState.messages.push({role:'ai',text:loc.ccStep3});
   }else if(conciergeState.step===3){
     if(!isSkip&&val!==loc.ccStep3Opts[0])conciergeState.answers.contact=val;
     conciergeState.done=true;
-    conciergeState.messages.push({role:'ai',text:loc.ccThanks});
+
     const dId=conciergeState.domainId||'general';
     const dName=conciergeState.domainId?(loc.domains?.[dId]||dId):'General';
     const rec={
@@ -1780,7 +1775,8 @@ function conciergeReply(text,isSkip=false,inFinish=false){
     db.researchNotes.unshift(rec);
     if(db.researchNotes.length>100)db.researchNotes=db.researchNotes.slice(0,100);
     if(conciergeState.domainId)db.conciergeDismissed[conciergeState.domainId]=today();
-    save();
+    const saved=save(),t=diagnosticCopy();
+    conciergeState.messages.push({role:'ai',text:saved?(FEEDBACK_ENDPOINT?t.save:t.local):t.storage});
     if(FEEDBACK_ENDPOINT){
       try{fetch(FEEDBACK_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'domain_research',...rec})}).catch(()=>{})}catch(e){}
     }
@@ -2145,8 +2141,10 @@ function answerDetails(q,ok,given,correct){
 }
 
 function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){showHomeNotice('本地存储空间已满，建议及时导出 JSON 备份。',true)}
+  let saved=true;
+  try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){saved=false;showHomeNotice('本地存储空间已满，建议及时导出 JSON 备份。',true)}
   stats();
+  return saved;
 }
 function saveSettings(next){
   const prevMeta=LOCALE_META[currentLang()]||LOCALE_META.zh;
@@ -4999,7 +4997,7 @@ function batchUsage(item){
   }
   const pos=posLabel(item.pos||WORD_POS[item.w]),posChoices=[loc.pos.n,loc.pos.v,loc.pos.adj,loc.pos.adv,loc.pos['phr.v']],options=batchChoices(pos,posChoices);
   const qPrompt=lang==='zh'?`“${item.w}” 在当前义项“${meaning}”中对应的词性是？`:(lang==='ko'?`“${item.w}”(${meaning})의 품사로 알맞은 것은?`:`Which part of speech fits “${item.w}” (${meaning})?`);
-  return {w:item.w,type:'single',q:qPrompt,opts:options,optionKind:'meaning',a:options.indexOf(pos),ex:meaning,label:loc.qLabelContextSense,translation:'',point:''};
+  return {w:item.w,type:'single',q:qPrompt,opts:options,optionKind:'meaning',a:options.indexOf(pos),ex:meaning,posOnly:true,label:diagnosticCopy().pos,translation:'',point:''};
 }
 
 function exerciseContext(item,index){
@@ -5135,6 +5133,84 @@ function launchStandalone(s){
   build(s,true);
 }
 
+// A queue owns one diagnostic record. Review rounds never overwrite new-word evidence.
+const diagnosticText={
+  zh:{
+    unsure:'不确定，留待复测',title:'本次新词诊断',unit:'词',round:'本轮答对',pos:'词性辨识',
+    labels:['词义','听写','语境','词性'],partial:'— 表示未测。词性题不计入语境。',quick:'目前仅测了词义。继续听写和语境测试，看看哪些词认得却用不准。',
+    types:{both:'假熟词 · 听写和语境都需练习',spell:'假熟词 · 听写待加强',use:'假熟词 · 语境待加强',meaning:'先复习词义',unsure:'答题时不确定，建议复测',pass:'三项通过，建议隔日复测',partial:'已测项通过，尚未测全',other:'其他待复习词'},
+    continue:'继续测听写和语境',review:'本轮待复习',none:'本轮没有错题或不确定项。',count:'疑似假熟词',pending:'待复测',passed:'三项通过',
+    local:'反馈仅保存在此浏览器。请复制后发给邀请你试用的人。',save:'保存到本机',sent:'反馈已发送。',fail:'未发送，请复制后手动分享。',storage:'无法保存，请先复制内容。'
+  },
+  en:{
+    unsure:'Not sure · review later',title:'New words this session',unit:'words',round:'Round score',pos:'Part of speech',
+    labels:['Meaning','Dictation','Context','POS'],partial:'— means untested. POS is separate from context.',quick:'Only meaning was tested. Try dictation and context next.',
+    types:{both:'Recognized · practise dictation and context',spell:'Recognized · practise dictation',use:'Recognized · practise context',meaning:'Review meaning',unsure:'Unsure · retest',pass:'Passed all three · revisit tomorrow',partial:'Passed tested skills · incomplete',other:'Other words to review'},
+    continue:'Try dictation and context',review:'Review this round',none:'No missed or uncertain answers this round.',count:'Recognition gaps',pending:'Retest',passed:'Passed all three',
+    local:'Saved in this browser only. Copy and share with the person who invited you.',save:'Save locally',sent:'Feedback sent.',fail:'Not sent. Copy and share manually.',storage:'Could not save. Copy your text first.'
+  },
+  ko:{
+    unsure:'확신이 없어요. 다시 풀기',title:'이번에 테스트한 새 단어',unit:'개',round:'이번 라운드 정답 수',pos:'품사 구분',
+    labels:['뜻','받아쓰기','문맥','품사'],partial:'— 는 미응시 항목입니다. 품사 문제는 문맥 평가에서 제외됩니다.',quick:'단어의 뜻만 확인했어요. 받아쓰기와 문맥 문제도 풀어 보세요.',
+    types:{both:'뜻은 알지만 받아쓰기와 문맥 연습이 필요해요',spell:'뜻은 알지만 받아쓰기가 어려워요',use:'뜻은 알지만 문맥에 맞게 쓰기 어려워요',meaning:'뜻부터 복습하기',unsure:'확신이 없어 다시 풀 단어',pass:'세 항목 모두 통과 · 내일 다시 확인하기',partial:'응시한 항목 통과 · 미응시 항목 있음',other:'추가 복습 단어'},
+    continue:'받아쓰기와 문맥 문제 풀기',review:'이번 라운드 복습 단어',none:'틀리거나 확신이 없었던 답이 없어요.',count:'눈에만 익은 단어',pending:'재시험',passed:'세 항목 통과',
+    local:'이 브라우저에만 저장됩니다. 내용을 복사해 초대한 분에게 보내 주세요.',save:'기기에 저장',sent:'의견을 보냈습니다.',fail:'전송하지 못했습니다. 복사해서 직접 보내 주세요.',storage:'저장할 수 없습니다. 내용을 먼저 복사해 주세요.'
+  }
+};
+const diagnosticCopy=()=>diagnosticText[currentLang()]||diagnosticText.zh;
+const evidence=new Map();
+function recordSkill(word,skill,ok,unsure){
+  const record=evidence.get(word)||{scores:[],unsure:false};
+  record.scores[skill]=record.scores[skill]!==false && ok;
+  record.unsure ||= unsure;
+  evidence.set(word,record);
+}
+function diagnosis({scores,unsure}){
+  const [meaning,spell,use]=scores;
+  if(meaning===false)return 'meaning';
+  if(unsure)return 'unsure';
+  if(meaning && spell===false && use===false)return 'both';
+  if(meaning && spell===false)return 'spell';
+  if(meaning && use===false)return 'use';
+  if(scores.includes(false))return 'other';
+  return meaning && spell && use?'pass':'partial';
+}
+function diagnosticReport(){
+  const t=diagnosticCopy();
+  const groups=new Map(Object.keys(t.types).map(k=>[k,[]]));
+  for(const [word,r] of evidence)groups.get(diagnosis(r)).push([word,r]);
+  const gaps=['both','spell','use'].reduce((n,k)=>n+groups.get(k).length,0);
+  const onlyMeaning=[...evidence.values()].every(r=>r.scores.length===1);
+  const stats=[evidence.size+' '+t.unit];
+  if(!onlyMeaning){
+    if([...evidence.values()].some(r=>r.scores[0]!==undefined&&(r.scores[1]!==undefined||r.scores[2]!==undefined)))stats.push(t.count+' '+gaps);
+    stats.push(t.passed+' '+groups.get('pass').length);
+  }
+  if(groups.get('unsure').length)stats.push(t.pending+' '+groups.get('unsure').length);
+  const summary=t.title+' · '+stats.join(' / ');
+  const details=[...groups].map(([key,rows])=>{
+    if(!rows.length)return '';
+    const items=rows.map(([word,r])=>{
+      const marks=t.labels.map((name,i)=>i===3&&r.scores[i]===undefined?'':name+' '+(r.scores[i]===undefined?'—':r.scores[i]?'✓':'✗')).filter(Boolean);
+      return `<li><b>${esc(word)}</b><span>${marks.join(' · ')}${r.unsure?' · ?':''}</span></li>`;
+    }).join('');
+    return `<details ${['pass','partial'].includes(key)?'':'open'}><summary>${t.types[key]} (${rows.length})</summary><ul>${items}</ul></details>`;
+  }).join('');
+  return {summary,html:`<section class="diagnostic"><strong>${summary}</strong><p class="muted">${onlyMeaning?t.quick:t.partial}</p>${details}</section>`};
+}
+function roundReport(){
+  const t=diagnosticCopy();
+  const review=[...new Set(roundDetails.filter(r=>!r.ok||r.unsure).map(r=>r.w))];
+  return `<p>${review.length?t.review+' · '+review.map(esc).join(', '):t.none}</p>`;
+}
+function extendQuickTest(){
+  if(stage!==1||activeQueue.length!==1)return;
+  const rounds=L().rounds;
+  activeQueue.push({stage:2,set:practiceSet,name:rounds.r2(accentLabelFor())},{stage:3,set:practiceSet,name:rounds.r3});
+  advanceQueue();
+}
+
+
 function advanceQueue(){
   if(activeQueuePos+1>=activeQueue.length){goHome();return}
   activeQueuePos++;
@@ -5149,6 +5225,7 @@ function build(s,keepQueue=false){
     practiceSet=activeQueue[activeQueuePos].set;
   }
   roundDistractorUsage=new Map();
+  if(!keepQueue||activeQueuePos<=0)evidence.clear();
   stage=s;idx=0;results=[];roundDetails=[];roundStartTime=Date.now();
   const ex=currentExam(),d=examDisplay(ex.id),loc=L();
   if(s===1){quiz=meaningItems().map((x,i)=>makeSetMeaning(x,i))}
@@ -5166,10 +5243,11 @@ function build(s,keepQueue=false){
   }
   else if(s===3){quiz=contextItems().map((x,i)=>exerciseContext(x,i))}
   else if(s===4){
-    const chosenWords=screenshotBatch?oldReviewSnapshot.filter(w=>WORDS.some(x=>x.w===w)):selectOldReview([]);
+    const chosenWords=screenshotBatch?oldReviewSnapshot.filter(w=>WORDS.some(x=>x.w===w)):selectOldReview([...evidence.keys()]);
     if(!chosenWords.length){
+      quiz=[];
       setImportVisible(false);
-      $('main').innerHTML=`<section class="panel"><div class="between"><h2>${esc(loc.emptyReviewTitle)}</h2><button type="button" class="btn-sm" onclick="goHome()">${esc(loc.backHome)}</button></div><p class="muted">${esc(loc.emptyReviewMsg)}</p></section>`;
+      $('main').innerHTML=`<section class="panel"><div class="between"><h2>${esc(loc.emptyReviewTitle)}</h2><button type="button" class="btn-sm" onclick="goHome()">${esc(loc.backHome)}</button></div><p class="muted">${esc(loc.emptyReviewMsg)}</p>${evidence.size?diagnosticReport().html:''}</section>`;
       return;
     }
     quiz=chosenWords.map(w=>{let e=db.errors[w];return {...makeMeaning(w,e?.pending?1:0),label:e?.pending?loc.qLabelReviewVar:loc.qLabelReviewBase}});
@@ -5203,7 +5281,7 @@ function render(){
   chosen=null;locked=false;const loc=L();
   let label=q.label||loc.qLabelReviewBase;
   const nextTxt=(idx+1>=quiz.length)?loc.qViewResults:loc.qNext;
-  $('main').innerHTML=`<section class="panel"><div class="between" style="min-height:34px"><div class="flex"><span class="pill">${esc(label)}</span><b>${idx+1} / ${quiz.length}</b></div><div class="flex"><button type="button" class="primary btn-sm hidden" id="next" onclick="idx++;render()">${esc(nextTxt)}</button><button type="button" class="btn-sm" id="quiz-exit-btn" onclick="exitQuizToHome()">${esc(loc.qExitQuiz)}</button></div></div><div class="bar"><div id="quiz-progress-fill" style="width:${idx/quiz.length*100}%"></div></div><p class="question">${esc(q.q)}</p>${opts(q)}<div id="quiz-inline-msg" class="inline-warn hidden"></div><div id="feedback"></div><div class="flex" id="submit-row" style="margin-top:14px"><button type="button" class="primary" id="submit" onclick="submit()">${esc(loc.qSubmit)}</button></div><div class="flex hidden" id="next-bottom-row" style="margin-top:14px"><button type="button" class="primary" id="next-bottom" onclick="idx++;render()">${esc(nextTxt)}</button></div></section>`;
+  $('main').innerHTML=`<section class="panel"><div class="between" style="min-height:34px"><div class="flex"><span class="pill">${esc(label)}</span><b>${idx+1} / ${quiz.length}</b></div><div class="flex"><button type="button" class="primary btn-sm hidden" id="next" onclick="idx++;render()">${esc(nextTxt)}</button><button type="button" class="btn-sm" id="quiz-exit-btn" onclick="exitQuizToHome()">${esc(loc.qExitQuiz)}</button></div></div><div class="bar"><div id="quiz-progress-fill" style="width:${idx/quiz.length*100}%"></div></div><p class="question">${esc(q.q)}</p>${opts(q)}<div id="quiz-inline-msg" class="inline-warn hidden"></div><div id="feedback"></div><div class="flex" id="submit-row" style="margin-top:14px"><button type="button" class="primary" id="submit" onclick="submit()">${esc(loc.qSubmit)}</button><label class="confidence"><input type="checkbox" id="unsure">${diagnosticCopy().unsure}</label></div><div class="flex hidden" id="next-bottom-row" style="margin-top:14px"><button type="button" class="primary" id="next-bottom" onclick="idx++;render()">${esc(nextTxt)}</button></div></section>`;
   window.scrollTo({top:0,behavior:'auto'});
   const field=$('spell');if(q.type==='spell'&&field){field.focus();field.oninput=()=>{const w=$('quiz-inline-msg');if(w)w.classList.add('hidden')}}
   document.querySelectorAll('input[name=multi]').forEach(cb=>{cb.onchange=()=>{const w=$('quiz-inline-msg');if(w)w.classList.add('hidden')}});
@@ -5240,12 +5318,18 @@ function submit(){
   db.attempts[w]=(db.attempts[w]||0)+1;
   if([1,2,3,5,6].includes(stage))recordTestedWord(w);
   if([1,2,3].includes(stage)&&activeCustomLibSessionId)markCustomLibWordDone(activeCustomLibSessionId,w);
-  db.history.push({word:w,date:today(),stage,question:q.q,given:submitted,correct,ok});
-  roundDetails.push({w,ok,meaning:dispMeaning});
+  const unsure=Boolean($('unsure')?.checked);
+  db.history.push({word:w,date:today(),stage,question:q.q,given:submitted,correct,ok,unsure});
+  roundDetails.push({w,ok,unsure});
+  if(stage>=1&&stage<=3)recordSkill(w,q.posOnly?3:stage-1,ok,unsure);
   const SRS_DAYS=[1,2,4,7,15,30];
   db.srs??={};
-  if(ok){
-    const nextLvl=Math.min(SRS_DAYS.length-1,(db.srs[w]?.lvl??-1)+1);
+  // Later correct answers in the same test must not erase an earlier gap.
+  const prior=evidence.get(w);
+  const needsReview=unsure||(stage<=3&&(prior?.unsure||prior?.scores.includes(false)));
+  if(ok&&!needsReview){
+    const previous=db.srs[w];
+    const nextLvl=previous?.last===today()?(previous.lvl??0):Math.min(SRS_DAYS.length-1,(previous?.lvl??-1)+1);
     db.srs[w]={lvl:nextLvl,next:later(SRS_DAYS[nextLvl]),last:today()};
   }else{
     db.srs[w]={lvl:0,next:later(1),last:today()};
@@ -5259,7 +5343,7 @@ function submit(){
     }
     e.misses++;e.pending=settings.retestRequired;e.passes=0;e.next=later(1);e.statusKey='key';e.status=loc.errStatusKey;
     e.mistakes.push({date:today(),question:q.q,given:submitted,correct});
-  }else if(e){
+  }else if(e&&!needsReview){
     e.passes=(e.passes||0)+1;
     if(e.pending>0)e.pending--;
     e.next=later(e.pending?1:Math.min(30,2**Math.min(e.passes,5)));
@@ -5267,6 +5351,8 @@ function submit(){
     e.status=e.pending?loc.errStatusRetest:loc.errStatusOk;
   }
   if(e)e.last=today();
+  if(e && (e.pending||needsReview))e.next=later(1);
+  if(e?.pending)db.srs[w]={lvl:0,next:later(1),last:today()};
   save();results.push(ok);locked=true;
   const fill=$('quiz-progress-fill');if(fill)fill.style.width=((idx+1)/quiz.length*100)+'%';
   if(q.type==='single'||q.type==='tf'){
@@ -5287,9 +5373,9 @@ function submit(){
   document.querySelectorAll('#main .opt,#main input').forEach(el=>el.disabled=true);
 }
 
-function copyShareSummary(n,total,fakeCount=0,elapsedSec=0){
-  const acc=total?Math.round(100*n/total):0,loc=L(),exName=examDisplay().name;
-  const text=loc.shareText(exName,total,fakeCount,acc,formatDur(elapsedSec),formatDur(db.studySeconds||0));
+function copyShareSummary(n,total,elapsedSec){
+  const loc=L(),t=diagnosticCopy();
+  const text=['Word Lab',t.round+' '+n+'/'+total+' · '+formatDur(elapsedSec),evidence.size?diagnosticReport().summary:''].filter(Boolean).join('\n');
   if(navigator.clipboard?.writeText){
     navigator.clipboard.writeText(text).then(()=>{
       const el=$('copy-status');if(el){el.textContent=loc.finCopied;el.classList.remove('hidden')}
@@ -5307,13 +5393,7 @@ function finish(){
   const loc=L();
   const n=results.filter(Boolean).length,total=results.length;
   const elapsedSec=Math.max(1,Math.round((Date.now()-(roundStartTime||Date.now()))/1000));
-  const fakeMap=new Map();
-  for(const item of roundDetails){if(!item.ok&&!fakeMap.has(item.w))fakeMap.set(item.w,item.meaning||item.zh||'')}
-  const fakeList=[...fakeMap.entries()];
-  const fakeBanner=fakeList.length
-    ?`<div class="fake-box"><b class="bad">${esc(loc.finFakeBox(fakeList.length))}</b><div style="margin-top:6px">${fakeList.map(([w,mean])=>`<span class="tag" style="background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA">${esc(w)}${mean?' · '+esc(mean.split(/[；;]/)[0]):''}</span>`).join('')}</div></div>`
-    :`<div class="toast-bar">${loc.finZeroFake}</div>`;
-
+  const report=(stage>3?roundReport():'')+(evidence.size?diagnosticReport().html:'');
   if(!activeQueue.length&&stage===3&&screenshotBatch&&((activePracticePage+1)*settings.dailyNewTarget<screenshotBatch.length)){
     activePracticePage++;home();build(1);
     shotStatus(`${activePracticePage+1} / ${Math.ceil(screenshotBatch.length/settings.dailyNewTarget)}`);
@@ -5337,11 +5417,15 @@ function finish(){
     const canGoNext=stage>=1&&stage<3;
     if(canGoNext)nextBtnHtml=`<button type="button" class="primary" onclick="launchStandalone(${stage+1})">${esc(loc.qNextRound)}</button>`;
   }
+  if(stage===1&&activeQueue.length===1){
+    queueHint='';
+    nextBtnHtml=`<button type="button" class="primary" onclick="extendQuickTest()">${diagnosticCopy().continue}</button>`;
+  }
   const showOldBtn=!activeQueue.length&&(stage>=3||!screenshotBatch);
   if(activeCustomLibSessionId&&(!activeQueue.length||activeQueuePos+1>=activeQueue.length))activeCustomLibCompleted=true;
   if(!activeDomainMatch&&screenshotBatch)activeDomainMatch=detectWordDomain(screenshotBatch);
   const conciergeHtml=`<div id="finish-concierge">${renderConciergeCard(true)}</div>`;
-  $('main').innerHTML=`<section class="panel"><h2>${esc(loc.finTitle)}</h2><h1>${n} / ${total}</h1><p>${loc.finStat(total?Math.round(100*n/total):0,formatDur(elapsedSec),formatDur(db.dailySeconds?.[today()]||0))}</p>${queueHint}${fakeBanner}${conciergeHtml}<div class="flex">${nextBtnHtml}${showOldBtn?`<button type="button" onclick="build(4)">${esc(loc.oldReviewBtn(effectiveReviewCap()))}</button>`:''}<button type="button" onclick="showErrors()">${esc(loc.viewErrorsBtn)}</button><button type="button" onclick="copyShareSummary(${n},${total},${fakeList.length},${elapsedSec})">${esc(loc.finCopyBtn)}</button><button type="button" onclick="goHome()">${esc(loc.returnHome)}</button></div><div id="copy-status" class="toast-bar hidden" style="white-space:pre-wrap"></div></section>`;
+  $('main').innerHTML=`<section class="panel"><h2>${esc(loc.finTitle)}</h2><h1>${n} / ${total}</h1><p>${loc.finStat(total?Math.round(100*n/total):0,formatDur(elapsedSec),formatDur(db.dailySeconds?.[today()]||0))}</p>${queueHint}${report}${conciergeHtml}<div class="flex">${nextBtnHtml}${showOldBtn?`<button type="button" onclick="build(4)">${esc(loc.oldReviewBtn(effectiveReviewCap()))}</button>`:''}<button type="button" onclick="showErrors()">${esc(loc.viewErrorsBtn)}</button><button type="button" onclick="copyShareSummary(${n},${total},${elapsedSec})">${esc(loc.finCopyBtn)}</button><button type="button" onclick="goHome()">${esc(loc.returnHome)}</button></div><div id="copy-status" class="toast-bar hidden" style="white-space:pre-wrap"></div></section>`;
   window.scrollTo({top:0,behavior:'auto'});
 }
 
@@ -5504,7 +5588,7 @@ function selectFeedbackCat(i){
   feedbackCatIdx=i;
   document.querySelectorAll('.fb-cat-btn').forEach((b,j)=>b.classList.toggle('active',j===i));
 }
-function submitFeedback(){
+async function submitFeedback(){
   const loc=L(),msgEl=$('fb-message'),contactEl=$('fb-contact');
   const message=(msgEl?.value||'').trim(),contact=(contactEl?.value||'').trim();
   if(!message){
@@ -5523,13 +5607,22 @@ function submitFeedback(){
     message,
     contact
   };
+  const previousFeedback=db.feedbacks.slice();
   db.feedbacks.unshift(entry);
   if(db.feedbacks.length>100)db.feedbacks=db.feedbacks.slice(0,100);
-  save();
-  if(FEEDBACK_ENDPOINT){
-    try{fetch(FEEDBACK_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)}).catch(()=>{})}catch(e){}
+  const t=diagnosticCopy();
+  if(!save()){
+    db.feedbacks=previousFeedback;
+    const warn=$('fb-warn');warn.textContent=t.storage;warn.classList.remove('hidden');return;
   }
-  feedbackNotice={key:'fbSavedMsg',isWarn:false};
+  feedbackNotice={msg:t.local,isWarn:false};
+  if(FEEDBACK_ENDPOINT){
+    $('fb-submit-btn').disabled=true;
+    try{const response=await fetch(FEEDBACK_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry),signal:AbortSignal.timeout(10000)});
+      feedbackNotice={msg:response.ok?t.sent:t.fail,isWarn:!response.ok};
+    }catch(e){feedbackNotice={msg:t.fail,isWarn:true}}
+    if(!$('fb-submit-btn'))return;
+  }
   feedbackExpanded=true;
   home();
 }
@@ -5578,7 +5671,7 @@ function renderFeedbackCard(){
       <div>
         <span class="pill">${esc(loc.fbPill)}</span>
         <h2 style="margin-top:8px;margin-bottom:4px">${esc(loc.fbTitle)}</h2>
-        <p class="muted" style="margin:0">${esc(loc.fbSub)}</p>
+        <p class="muted" style="margin:0">${esc(FEEDBACK_ENDPOINT?loc.fbSub:diagnosticCopy().local)}</p>
       </div>
       <button type="button" id="fb-toggle-btn" onclick="toggleFeedback()">${esc(loc.fbCollapse)}</button>
     </div>
@@ -5587,10 +5680,10 @@ function renderFeedbackCard(){
       <div style="font-weight:600;font-size:14px;margin-bottom:4px">${esc(loc.fbCatLbl)}</div>
       <div class="fb-cats">${cats.map((c,i)=>`<button type="button" class="fb-cat-btn ${feedbackCatIdx===i?'active':''}" onclick="selectFeedbackCat(${i})">${esc(c)}</button>`).join('')}</div>
       <textarea id="fb-message" class="fb-textarea" placeholder="${esc(loc.fbPlaceholder)}" oninput="$('fb-warn')?.classList.add('hidden')"></textarea>
-      <input type="text" id="fb-contact" placeholder="${esc(loc.fbContactPh)}" style="margin-top:8px">
+      <input ${FEEDBACK_ENDPOINT?'':'hidden'} type="text" id="fb-contact" placeholder="${esc(loc.fbContactPh)}" style="margin-top:8px">
       <div id="fb-warn" class="inline-warn hidden"></div>
       <div class="flex" style="margin-top:10px">
-        <button type="button" class="primary" id="fb-submit-btn" onclick="submitFeedback()">${esc(loc.fbSubmitBtn)}</button>
+        <button type="button" class="primary" id="fb-submit-btn" onclick="submitFeedback()">${esc(FEEDBACK_ENDPOINT?loc.fbSubmitBtn:diagnosticCopy().save)}</button>
         <button type="button" onclick="startConcierge('',false)">${esc(loc.ccVoluntaryBtn)}</button>
         ${(db.researchNotes||[]).length?`<button type="button" onclick="exportResearchNotes()">${esc(loc.ccExportResearchBtn)} (${db.researchNotes.length})</button>`:''}
       </div>
