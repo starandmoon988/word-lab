@@ -171,6 +171,21 @@ button.status-undo-btn:hover{background:#E8F3EC}
 .header-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .icon-btn{min-height:30px;padding:4px 10px;font-size:12px;border-radius:16px;background:rgba(255,255,255,0.78);border:1px solid #B7D4C3;color:#1E4432;font-weight:600;cursor:pointer}
 .icon-btn:hover{background:#FFFFFF}
+.auth-btn.signed{background:#E1F2E8;border-color:#2F6E4E;color:#1D583B}
+.auth-tabs{display:flex;gap:6px;margin-bottom:12px;background:#F3F8F5;padding:4px;border-radius:10px;border:1px solid #D9E6DD}
+.auth-tab{flex:1;min-height:36px;padding:6px 10px;font-size:13.5px;font-weight:600;border:none;border-radius:8px;background:transparent;color:#4D6B5C;cursor:pointer}
+.auth-tab.active{background:#FFFFFF;color:#1A3A2B;box-shadow:0 1px 4px rgba(26,58,43,0.10)}
+.auth-form{display:flex;flex-direction:column;gap:10px}
+.auth-form input[type=text],.auth-form input[type=tel]{width:100%;max-width:none;min-height:40px;padding:8px 12px;font-size:14px;border:1px solid #B7D4C3;border-radius:9px;background:#FFFFFF;color:#1D2E25}
+.auth-row{display:flex;gap:8px;align-items:center}
+.auth-row input{flex:1 1 auto;min-width:0}
+.auth-row button{flex:0 0 auto;min-height:40px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.wechat-box{background:#F3FBF6;border:1px solid #B7E4C7;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.wechat-box input[type=text]{width:100%;max-width:none;min-height:40px;padding:8px 12px;font-size:14px;border:1px solid #B7D4C3;border-radius:9px;background:#FFFFFF;color:#1D2E25}
+.wechat-btn{background:#07C160;border-color:#07C160;color:#FFFFFF;font-weight:700;width:100%;min-height:42px}
+.wechat-btn:hover{background:#06AD56;border-color:#06AD56}
+.auth-note{font-size:12px;line-height:1.55;color:#5A6E63;background:#F8FAF8;border:1px dashed #C7DACE;border-radius:9px;padding:8px 10px;margin:0}
+.auth-account-card{background:#F3F8F5;border:1px solid #B7D4C3;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .pro-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #D4E4DA;background:linear-gradient(135deg,#E8F3EC 0%,#F2F8F4 100%);color:#1A3A2B}
 .pro-body{padding:14px 16px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
 .tier-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
@@ -271,6 +286,7 @@ button.status-undo-btn:hover{background:#E8F3EC}
           <button type="button" class="plan-pill-btn" id="plan-badge" onclick="openProModal()">免费版 · 今日剩 10/10词</button>
         </div>
         <div class="header-actions">
+          <button type="button" id="auth-open-btn" class="icon-btn auth-btn" onclick="openAuthModal()">登录</button>
           <button type="button" id="settings-open-btn" class="icon-btn" onclick="openSettingsModal()">⚙ 设置</button>
           <select class="lang-select" id="lang-switch" aria-label="Language" onchange="switchLocale(this.value)"></select>
         </div>
@@ -315,6 +331,17 @@ button.status-undo-btn:hover{background:#E8F3EC}
     <button type="button" id="pro-modal-close" class="btn-sm" style="background:rgba(47,110,78,0.10);color:#1A3A2B;border-color:#B7D4C3;flex-shrink:0" onclick="closeProModal()">关闭</button>
   </div>
   <div class="pro-body" id="pro-modal-body"></div>
+</dialog>
+
+<dialog id="auth-modal" class="modal-dlg" style="max-width:460px" aria-labelledby="auth-modal-title">
+  <div class="pro-head">
+    <div>
+      <b id="auth-modal-title" style="font-size:18px">登录 Word Lab</b>
+      <div id="auth-modal-sub" style="font-size:12px;color:#4D6B5C">支持手机号验证码或微信登录</div>
+    </div>
+    <button type="button" id="auth-modal-close" class="btn-sm" style="background:rgba(47,110,78,0.10);color:#1A3A2B;border-color:#B7D4C3;flex-shrink:0" onclick="closeAuthModal()">关闭</button>
+  </div>
+  <div class="pro-body" id="auth-modal-body"></div>
 </dialog>
 <section class="panel" id="import-panel">
   <div class="imp-top-bar">
@@ -1646,6 +1673,14 @@ db.researchNotes=Array.isArray(db.researchNotes)?db.researchNotes:[];
 db.conciergeDismissed=db.conciergeDismissed&&typeof db.conciergeDismissed==='object'?db.conciergeDismissed:{};
 if(db.blindBox||db.unlockedScenes){delete db.blindBox;delete db.unlockedScenes;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
 let customLibsState={activeId:null,libs:[]};
+const AUTH_API_BASE='';
+const WECHAT_OPEN_APPID='';
+const AUTH_KEY='wordlab_auth_v1';
+let authUser=null,authTab='phone',authSmsCooldown=0,authSmsTimer=null,authDemoCode='',authDemoPhone='',authFeedbackMsg='',authFeedbackWarn=false;
+try{
+  const rawAuth=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+  if(rawAuth&&typeof rawAuth==='object'&&(rawAuth.provider==='phone'||rawAuth.provider==='wechat'))authUser=rawAuth;
+}catch(e){}
 
 const DOMAIN_CLUSTERS={
   medical:['symptom','diagnosis','therapy','clinical','patient','surgery','vaccine','chronic','allergy','prescription','dosage','prognosis','anatomy','cardiac','immune','infection','pathology','rehab','pediatric','pharmacy','clinic','diagnosis','syndrome','tablet'],
@@ -2155,6 +2190,7 @@ function applyStaticLocale(){
   set('settings-modal-sub',loc.settingsModalSub);
   set('settings-modal-close',loc.close);
   set('bank-modal-close',loc.close);
+  set('auth-modal-close',loc.close);
   set('imp-pill',loc.impPill);
   set('imp-desc',loc.impDesc);
   set('imp-upload-btn',loc.impUpload);
@@ -2254,6 +2290,40 @@ function updateHeaderMeta(){
     if(isPro()){badge.className='plan-pill-btn pro';badge.textContent=loc.planProBadge}
     else{badge.className='plan-pill-btn';badge.textContent=loc.planFreeBadge(freeRemainingQuota(),dailyFreeLimit())}
   }
+  updateAuthButton();
+}
+function maskPhoneNum(p){
+  const s=String(p||'').replace(/\D/g,'');
+  return s.length===11?(s.slice(0,3)+'****'+s.slice(7)):s;
+}
+function saveAuthUser(u){
+  authUser=u||null;
+  try{
+    if(authUser)localStorage.setItem(AUTH_KEY,JSON.stringify(authUser));
+    else localStorage.removeItem(AUTH_KEY);
+  }catch(e){}
+  updateAuthButton();
+}
+function updateAuthButton(){
+  const btn=$('auth-open-btn');if(!btn)return;
+  const lang=currentLang();
+  if(!authUser){
+    btn.classList.remove('signed');
+    btn.textContent=lang==='zh'?'登录':(lang==='ko'?'로그인':'Sign In');
+    btn.title=lang==='zh'?'手机号 / 微信登录':(lang==='ko'?'휴대폰 / 위챗 로그인':'Phone / WeChat Sign In');
+    return;
+  }
+  btn.classList.add('signed');
+  if(authUser.provider==='phone'){
+    const disp=authUser.maskedPhone||maskPhoneNum(authUser.phone);
+    btn.textContent=disp;
+    btn.title=lang==='zh'?`已登录手机号：${disp}`:`Signed in: ${disp}`;
+  }else{
+    const nick=String(authUser.nickname||'微信用户').trim();
+    const shortNick=nick.length>8?nick.slice(0,8)+'…':nick;
+    btn.textContent=lang==='zh'?`微信 · ${shortNick}`:(lang==='ko'?`위챗 · ${shortNick}`:`WeChat · ${shortNick}`);
+    btn.title=lang==='zh'?`微信账号：${nick}`:`WeChat: ${nick}`;
+  }
 }
 function totalTestedWordCount(){
   const tested=new Set();
@@ -2345,6 +2415,215 @@ function toggleDemoTier(){
   saveSettings({...settings,planTier:nextTier});
   proReasonMsg='';
   stats();home();renderProModal();
+}
+function openAuthModal(tab){
+  if(tab==='phone'||tab==='wechat')authTab=tab;
+  authFeedbackMsg='';authFeedbackWarn=false;
+  renderAuthModal();
+  const dlg=$('auth-modal');
+  if(dlg&&!dlg.open)dlg.showModal();
+}
+function closeAuthModal(){const dlg=$('auth-modal');if(dlg?.open)dlg.close()}
+function switchAuthTab(tab){
+  authTab=tab==='wechat'?'wechat':'phone';
+  authFeedbackMsg='';authFeedbackWarn=false;
+  renderAuthModal();
+}
+function renderAuthModal(){
+  const body=$('auth-modal-body');if(!body)return;
+  const lang=currentLang();
+  const titleEl=$('auth-modal-title'),subEl=$('auth-modal-sub');
+  if(titleEl)titleEl.textContent=authUser
+    ?(lang==='zh'?'我的账号':(lang==='ko'?'내 계정':'My Account'))
+    :(lang==='zh'?'登录 Word Lab':(lang==='ko'?'Word Lab 로그인':'Sign in to Word Lab'));
+  if(subEl)subEl.textContent=lang==='zh'?'支持手机号验证码或微信登录':(lang==='ko'?'휴대폰 인증번호 또는 위챗 로그인 지원':'Phone SMS or WeChat Sign In');
+  const fbHtml=authFeedbackMsg?`<div class="${authFeedbackWarn?'inline-warn':'toast-bar'}" style="margin:0 0 10px">${esc(authFeedbackMsg)}</div>`:'';
+  if(authUser){
+    const provLabel=authUser.provider==='phone'
+      ?(lang==='zh'?'手机号登录':(lang==='ko'?'휴대폰 로그인':'Phone Login'))
+      :(lang==='zh'?'微信登录':(lang==='ko'?'위챗 로그인':'WeChat Login'));
+    const acctDisp=authUser.provider==='phone'?(authUser.maskedPhone||maskPhoneNum(authUser.phone)):(authUser.nickname||'微信用户');
+    const modeNote=authUser.mode==='api'
+      ?(lang==='zh'?'已连接云端账号服务。':'Connected to cloud auth service.')
+      :(lang==='zh'?'当前为纯静态本机体验登录态，学习记录保存在本机浏览器；换设备前可点击下方导出 JSON 备份。':'Local session mode on static hosting. Export a JSON backup in Settings before switching devices.');
+    body.innerHTML=`${fbHtml}
+      <div class="auth-account-card">
+        <div class="between"><span class="muted" style="font-size:13px">${esc(provLabel)}</span><span class="pill" style="font-size:12px">${authUser.mode==='api'?(lang==='zh'?'云端已认证':'Verified'):(lang==='zh'?'本机体验态':'Local Mode')}</span></div>
+        <div style="font-size:18px;font-weight:700;color:#1A3A2B">${esc(acctDisp)}</div>
+        <p class="muted" style="margin:0;font-size:12.5px">${esc(modeNote)}</p>
+        <div class="flex" style="margin-top:6px">
+          <button type="button" class="btn-sm" onclick="closeAuthModal();openSettingsModal()">${lang==='zh'?'去设置备份数据':(lang==='ko'?'설정에서 백업':'Backup in Settings')}</button>
+          <button type="button" class="btn-sm" style="color:#B91C1C;border-color:#FECACA" onclick="logoutAuthUser()">${lang==='zh'?'退出登录':(lang==='ko'?'로그아웃':'Sign Out')}</button>
+        </div>
+      </div>`;
+    return;
+  }
+  const phoneTabLbl=lang==='zh'?'手机号登录':(lang==='ko'?'휴대폰 로그인':'Phone SMS');
+  const wechatTabLbl=lang==='zh'?'微信登录':(lang==='ko'?'위챗 로그인':'WeChat');
+  const tabsHtml=`<div class="auth-tabs" role="tablist">
+    <button type="button" class="auth-tab${authTab==='phone'?' active':''}" role="tab" aria-selected="${authTab==='phone'}" onclick="switchAuthTab('phone')">${esc(phoneTabLbl)}</button>
+    <button type="button" class="auth-tab${authTab==='wechat'?' active':''}" role="tab" aria-selected="${authTab==='wechat'}" onclick="switchAuthTab('wechat')">${esc(wechatTabLbl)}</button>
+  </div>`;
+  if(authTab==='phone'){
+    const cdTxt=authSmsCooldown>0?(lang==='zh'?`${authSmsCooldown}s 后重发`:`${authSmsCooldown}s`):(lang==='zh'?'获取验证码':(lang==='ko'?'인증번호 받기':'Send Code'));
+    const savedPhone=esc($('auth-phone-input')?.value||authDemoPhone||'');
+    const savedCode=esc($('auth-code-input')?.value||'');
+    const noteTxt=AUTH_API_BASE
+      ?(lang==='zh'?'点击获取验证码将通过已配置短信服务端发送 6 位一次性验证码。':'A 6-digit SMS code will be sent via the configured auth server.')
+      :(lang==='zh'?'当前部署在纯静态页面，尚未接入真实短信通道；点击「获取验证码」会生成一次性本机演示验证码，便于完整体验登录流程。':'Static demo mode (no SMS gateway connected yet). Clicking Send Code generates a local one-time verification code.');
+    body.innerHTML=`${tabsHtml}${fbHtml}
+      <div class="auth-form">
+        <input type="tel" id="auth-phone-input" maxlength="11" inputmode="numeric" placeholder="${lang==='zh'?'请输入 11 位手机号':'Enter 11-digit phone number'}" value="${savedPhone}">
+        <div class="auth-row">
+          <input type="text" id="auth-code-input" maxlength="6" inputmode="numeric" placeholder="${lang==='zh'?'请输入 6 位验证码':'6-digit code'}" value="${savedCode}" onkeydown="if(event.key==='Enter'){event.preventDefault();submitPhoneLogin()}">
+          <button type="button" id="auth-send-code-btn" ${authSmsCooldown>0?'disabled':''} onclick="sendPhoneCode()">${esc(cdTxt)}</button>
+        </div>
+        <button type="button" class="primary" style="width:100%" onclick="submitPhoneLogin()">${lang==='zh'?'验证并登录':(lang==='ko'?'인증 및 로그인':'Verify & Sign In')}</button>
+        <p class="auth-note">${esc(noteTxt)}</p>
+      </div>`;
+    return;
+  }
+  const hasWechatBackend=Boolean(AUTH_API_BASE||WECHAT_OPEN_APPID);
+  const wxNote=hasWechatBackend
+    ?(lang==='zh'?'将跳转微信开放平台官方扫码授权页，授权后自动返回 Word Lab。':'Redirects to official WeChat Open Platform QR authorization.')
+    :(lang==='zh'?'微信网页扫码登录需企业主体在微信开放平台申请网站应用 AppID 并配置后端回调接口（当前 GitHub Pages 纯静态页暂未接入，不展示无效假二维码）。下方可先使用本机微信昵称体验登录态。':'Official WeChat Web QR login requires a verified WeChat Open Platform AppID & backend callback (not connected on static GitHub Pages). You can preview signed-in state locally below.');
+  const savedNick=esc($('auth-wx-nick')?.value||'');
+  body.innerHTML=`${tabsHtml}${fbHtml}
+    <div class="wechat-box">
+      <div style="display:flex;align-items:center;gap:8px;font-weight:700;color:#14532D;font-size:15px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#07C160"/><ellipse cx="9.6" cy="10.4" rx="4.4" ry="3.6" fill="#FFFFFF"/><ellipse cx="14.8" cy="13.5" rx="3.9" ry="3.2" fill="#E8F9EE"/></svg>
+        <span>${lang==='zh'?'微信账号登录':(lang==='ko'?'위챗 계정 로그인':'WeChat Sign In')}</span>
+      </div>
+      ${hasWechatBackend?'':`<input type="text" id="auth-wx-nick" maxlength="20" placeholder="${lang==='zh'?'输入昵称体验本地微信登录态（如：小词）':'Enter nickname for local preview'}" value="${savedNick}" onkeydown="if(event.key==='Enter'){event.preventDefault();startWechatLogin()}">`}
+      <button type="button" class="wechat-btn" onclick="startWechatLogin()">${hasWechatBackend?(lang==='zh'?'前往微信扫码登录':'Continue with WeChat QR'):(lang==='zh'?'使用本机微信昵称体验登录':'Continue with Local WeChat Preview')}</button>
+      <p class="auth-note">${esc(wxNote)}</p>
+    </div>`;
+}
+function startAuthCooldown(){
+  if(authSmsTimer)clearInterval(authSmsTimer);
+  authSmsCooldown=60;
+  authSmsTimer=setInterval(()=>{
+    authSmsCooldown=Math.max(0,authSmsCooldown-1);
+    const b=$('auth-send-code-btn');
+    if(b){
+      const lang=currentLang();
+      b.disabled=authSmsCooldown>0;
+      b.textContent=authSmsCooldown>0?(lang==='zh'?`${authSmsCooldown}s 后重发`:`${authSmsCooldown}s`):(lang==='zh'?'获取验证码':(lang==='ko'?'인증번호 받기':'Send Code'));
+    }
+    if(authSmsCooldown<=0&&authSmsTimer){clearInterval(authSmsTimer);authSmsTimer=null}
+  },1000);
+}
+async function sendPhoneCode(){
+  if(authSmsCooldown>0)return;
+  const lang=currentLang();
+  const phone=($('auth-phone-input')?.value||'').replace(/\D/g,'');
+  if(!/^1[3-9]\d{9}$/.test(phone)){
+    authFeedbackWarn=true;
+    authFeedbackMsg=lang==='zh'?'请输入正确的 11 位中国大陆手机号。':'Please enter a valid 11-digit mobile number.';
+    renderAuthModal();
+    return;
+  }
+  if(AUTH_API_BASE){
+    try{
+      const resp=await fetch(AUTH_API_BASE.replace(/\/$/,'')+'/api/auth/sms/send',{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone})
+      });
+      if(!resp.ok)throw Error('HTTP '+resp.status);
+      authFeedbackWarn=false;
+      authFeedbackMsg=lang==='zh'?`验证码已发送至 ${maskPhoneNum(phone)}，请注意查收短信。`:`Code sent to ${maskPhoneNum(phone)}.`;
+      startAuthCooldown();
+      renderAuthModal();
+    }catch(e){
+      authFeedbackWarn=true;
+      authFeedbackMsg=(lang==='zh'?'短信接口发送失败：':'SMS send failed: ')+String(e?.message||e);
+      renderAuthModal();
+    }
+    return;
+  }
+  authDemoPhone=phone;
+  authDemoCode=String(Math.floor(100000+Math.random()*900000));
+  authFeedbackWarn=false;
+  authFeedbackMsg=lang==='zh'
+    ?`【本地体验模式】暂未接入短信网关，本次演示验证码：${authDemoCode}（60 秒内有效）。`
+    :`[Local Demo Mode] No SMS gateway connected. Demo code: ${authDemoCode}.`;
+  startAuthCooldown();
+  renderAuthModal();
+}
+async function submitPhoneLogin(){
+  const lang=currentLang();
+  const phone=($('auth-phone-input')?.value||'').replace(/\D/g,'');
+  const code=($('auth-code-input')?.value||'').trim();
+  if(!/^1[3-9]\d{9}$/.test(phone)){
+    authFeedbackWarn=true;
+    authFeedbackMsg=lang==='zh'?'请输入正确的 11 位手机号。':'Please enter a valid 11-digit mobile number.';
+    renderAuthModal();return;
+  }
+  if(!/^\d{6}$/.test(code)){
+    authFeedbackWarn=true;
+    authFeedbackMsg=lang==='zh'?'请输入 6 位数字验证码。':'Please enter the 6-digit verification code.';
+    renderAuthModal();return;
+  }
+  if(AUTH_API_BASE){
+    try{
+      const resp=await fetch(AUTH_API_BASE.replace(/\/$/,'')+'/api/auth/sms/verify',{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,code})
+      });
+      const data=await resp.json().catch(()=>({}));
+      if(!resp.ok||data?.error)throw Error(data?.error||('HTTP '+resp.status));
+      saveAuthUser({provider:'phone',phone,maskedPhone:maskPhoneNum(phone),token:data.token||'',mode:'api',loggedInAt:Date.now()});
+      closeAuthModal();
+      showHomeNotice(lang==='zh'?`已登录账号 ${maskPhoneNum(phone)}`:`Signed in as ${maskPhoneNum(phone)}`);
+      home();
+    }catch(e){
+      authFeedbackWarn=true;
+      authFeedbackMsg=(lang==='zh'?'验证码校验失败：':'Verification failed: ')+String(e?.message||e);
+      renderAuthModal();
+    }
+    return;
+  }
+  if(!authDemoCode||phone!==authDemoPhone||code!==authDemoCode){
+    authFeedbackWarn=true;
+    authFeedbackMsg=lang==='zh'?'请先点击「获取验证码」并输入提示条中的 6 位演示验证码。':'Click Send Code first and enter the 6-digit demo code shown above.';
+    renderAuthModal();return;
+  }
+  authDemoCode='';
+  saveAuthUser({provider:'phone',phone,maskedPhone:maskPhoneNum(phone),mode:'demo',loggedInAt:Date.now()});
+  closeAuthModal();
+  showHomeNotice(lang==='zh'?`已登录 ${maskPhoneNum(phone)}（本机体验态）`:`Signed in as ${maskPhoneNum(phone)} (local preview)`);
+  home();
+}
+async function startWechatLogin(){
+  const lang=currentLang();
+  if(AUTH_API_BASE){
+    try{
+      const resp=await fetch(AUTH_API_BASE.replace(/\/$/,'')+'/api/auth/wechat/url?redirect='+encodeURIComponent(location.href));
+      const data=await resp.json();
+      if(data?.url){location.href=data.url;return}
+      throw Error('missing authorize url');
+    }catch(e){
+      authFeedbackWarn=true;
+      authFeedbackMsg=(lang==='zh'?'获取微信授权链接失败：':'WeChat auth failed: ')+String(e?.message||e);
+      renderAuthModal();return;
+    }
+  }
+  if(WECHAT_OPEN_APPID){
+    const state='wl_'+Date.now();
+    const wxUrl=`https://open.weixin.qq.com/connect/qrconnect?appid=${encodeURIComponent(WECHAT_OPEN_APPID)}&redirect_uri=${encodeURIComponent(location.origin+location.pathname)}&response_type=code&scope=snsapi_login&state=${state}#wechat_redirect`;
+    location.href=wxUrl;
+    return;
+  }
+  const nick=($('auth-wx-nick')?.value||'').trim()||(lang==='zh'?'微信学习者':'WeChat Learner');
+  saveAuthUser({provider:'wechat',nickname:nick,mode:'demo',loggedInAt:Date.now()});
+  closeAuthModal();
+  showHomeNotice(lang==='zh'?`已切换为微信体验账号：${nick}（本机保存）`:`Signed in locally as WeChat: ${nick}`);
+  home();
+}
+function logoutAuthUser(){
+  const lang=currentLang();
+  saveAuthUser(null);
+  closeAuthModal();
+  showHomeNotice(lang==='zh'?'已退出登录，当前本机学习进度保持不变。':'Signed out. Local study progress remains intact.');
+  home();
 }
 
 let speechTimer=null,pronunciationTicket=0,pronunciationAudio=null;
