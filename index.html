@@ -182,6 +182,11 @@ button.status-undo-btn:hover{background:#E8F3EC}
 .auth-row button{flex:0 0 auto;min-height:40px;padding:6px 12px;font-size:13px;white-space:nowrap}
 .wechat-box{background:#F3FBF6;border:1px solid #B7E4C7;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .wechat-box input[type=text]{width:100%;max-width:none;min-height:40px;padding:8px 12px;font-size:14px;border:1px solid #B7D4C3;border-radius:9px;background:#FFFFFF;color:#1D2E25}
+.wx-qr-stage{width:220px;min-height:210px;margin:2px auto;border:1px solid #B7E4C7;border-radius:12px;background:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center;gap:8px;overflow:hidden}
+.wx-qr-stage iframe{width:100%;height:260px;border:none}
+.wx-qr-title{font-size:13.5px;font-weight:700;color:#14532D}
+.wx-qr-sub{font-size:12px;color:#5A6E63;line-height:1.45}
+.wx-steps{margin:6px 0 0;padding-left:18px;font-size:12px;color:#4D6B5C;line-height:1.6}
 .wechat-btn{background:#07C160;border-color:#07C160;color:#FFFFFF;font-weight:700;width:100%;min-height:42px}
 .wechat-btn:hover{background:#06AD56;border-color:#06AD56}
 .auth-note{font-size:12px;line-height:1.55;color:#5A6E63;background:#F8FAF8;border:1px dashed #C7DACE;border-radius:9px;padding:8px 10px;margin:0}
@@ -1675,8 +1680,9 @@ if(db.blindBox||db.unlockedScenes){delete db.blindBox;delete db.unlockedScenes;t
 let customLibsState={activeId:null,libs:[]};
 const AUTH_API_BASE='';
 const WECHAT_OPEN_APPID='';
+const WECHAT_REDIRECT_URI='';
 const AUTH_KEY='wordlab_auth_v1';
-let authUser=null,authTab='phone',authSmsCooldown=0,authSmsTimer=null,authDemoCode='',authDemoPhone='',authFeedbackMsg='',authFeedbackWarn=false;
+let authUser=null,authTab='phone',authSmsCooldown=0,authSmsTimer=null,authDemoCode='',authDemoPhone='',authFeedbackMsg='',authFeedbackWarn=false,wxLoginSdkPromise=null,wxQrRefreshNonce=0;
 try{
   const rawAuth=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
   if(rawAuth&&typeof rawAuth==='object'&&(rawAuth.provider==='phone'||rawAuth.provider==='wechat'))authUser=rawAuth;
@@ -2484,20 +2490,99 @@ function renderAuthModal(){
     return;
   }
   const hasWechatBackend=Boolean(AUTH_API_BASE||WECHAT_OPEN_APPID);
-  const wxNote=hasWechatBackend
-    ?(lang==='zh'?'将跳转微信开放平台官方扫码授权页，授权后自动返回 Word Lab。':'Redirects to official WeChat Open Platform QR authorization.')
-    :(lang==='zh'?'微信网页扫码登录需企业主体在微信开放平台申请网站应用 AppID 并配置后端回调接口（当前 GitHub Pages 纯静态页暂未接入，不展示无效假二维码）。下方可先使用本机微信昵称体验登录态。':'Official WeChat Web QR login requires a verified WeChat Open Platform AppID & backend callback (not connected on static GitHub Pages). You can preview signed-in state locally below.');
+  const wxHeading=lang==='zh'?'微信扫码登录':(lang==='ko'?'위챗 QR 로그인':'WeChat QR Sign In');
+  const wxSub=lang==='zh'?'请使用手机微信“扫一扫”登录 Word Lab':(lang==='ko'?'모바일 위챗으로 QR 코드를 스캔하세요':'Scan with WeChat to sign in');
   const savedNick=esc($('auth-wx-nick')?.value||'');
+  if(hasWechatBackend){
+    body.innerHTML=`${tabsHtml}${fbHtml}
+      <div class="wechat-box">
+        <div style="text-align:center">
+          <div style="font-weight:700;color:#14532D;font-size:15px">${esc(wxHeading)}</div>
+          <div class="muted" style="font-size:12.5px;margin-top:2px">${esc(wxSub)}</div>
+        </div>
+        <div id="wx-qr-container" class="wx-qr-stage"><span class="muted" style="font-size:12.5px">${lang==='zh'?'正在加载微信登录二维码…':'Loading WeChat QR…'}</span></div>
+        <button type="button" class="btn-sm" style="align-self:center" onclick="mountWechatQrCode()">${lang==='zh'?'刷新二维码':(lang==='ko'?'QR 새로고침':'Refresh QR')}</button>
+      </div>`;
+    setTimeout(()=>{if(authTab==='wechat'&&$('wx-qr-container'))mountWechatQrCode()},0);
+    return;
+  }
   body.innerHTML=`${tabsHtml}${fbHtml}
     <div class="wechat-box">
-      <div style="display:flex;align-items:center;gap:8px;font-weight:700;color:#14532D;font-size:15px">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#07C160"/><ellipse cx="9.6" cy="10.4" rx="4.4" ry="3.6" fill="#FFFFFF"/><ellipse cx="14.8" cy="13.5" rx="3.9" ry="3.2" fill="#E8F9EE"/></svg>
-        <span>${lang==='zh'?'微信账号登录':(lang==='ko'?'위챗 계정 로그인':'WeChat Sign In')}</span>
+      <div style="text-align:center">
+        <div style="font-weight:700;color:#14532D;font-size:15px">${esc(wxHeading)}</div>
+        <div class="muted" style="font-size:12.5px;margin-top:2px">${esc(wxSub)}</div>
       </div>
-      ${hasWechatBackend?'':`<input type="text" id="auth-wx-nick" maxlength="20" placeholder="${lang==='zh'?'输入昵称体验本地微信登录态（如：小词）':'Enter nickname for local preview'}" value="${savedNick}" onkeydown="if(event.key==='Enter'){event.preventDefault();startWechatLogin()}">`}
-      <button type="button" class="wechat-btn" onclick="startWechatLogin()">${hasWechatBackend?(lang==='zh'?'前往微信扫码登录':'Continue with WeChat QR'):(lang==='zh'?'使用本机微信昵称体验登录':'Continue with Local WeChat Preview')}</button>
-      <p class="auth-note">${esc(wxNote)}</p>
+      <div id="wx-qr-container" class="wx-qr-stage">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#07C160"/><ellipse cx="9.6" cy="10.4" rx="4.4" ry="3.6" fill="#FFFFFF"/><ellipse cx="14.8" cy="13.5" rx="3.9" ry="3.2" fill="#E8F9EE"/></svg>
+        <div class="wx-qr-title">${lang==='zh'?'微信扫码登录待接入':(lang==='ko'?'위챗 QR 연동 대기 중':'WeChat QR Not Connected')}</div>
+        <div class="wx-qr-sub">${lang==='zh'?'需配置微信开放平台网站应用 AppID 与后端回调接口后方可生成真实扫码二维码。':'Requires a WeChat Open Platform website AppID & backend callback.'}</div>
+      </div>
+      <details class="auth-note">
+        <summary style="cursor:pointer;font-weight:600;color:#1A3A2B">${lang==='zh'?'如何开启真实微信扫码登录？':'How to enable WeChat QR login?'}</summary>
+        <ol class="wx-steps">
+          <li>${lang==='zh'?'在微信开放平台以企业主体注册网站应用，获取 AppID 与 AppSecret；':'Register a Website App on WeChat Open Platform for AppID & AppSecret;'}</li>
+          <li>${lang==='zh'?'配置已备案回调域名，并接入 /api/auth/wechat 回调换取 openid；':'Configure an ICP-verified callback domain and backend token exchange;'}</li>
+          <li>${lang==='zh'?'在前端配置 WECHAT_OPEN_APPID 与 AUTH_API_BASE，此处将自动显示官方扫码二维码。':'Set WECHAT_OPEN_APPID and AUTH_API_BASE to render the official QR widget.'}</li>
+        </ol>
+      </details>
+      <div style="border-top:1px dashed #B7E4C7;padding-top:8px;display:flex;gap:8px;align-items:center">
+        <input type="text" id="auth-wx-nick" maxlength="20" placeholder="${lang==='zh'?'仅本机预览：输入昵称（如：小词）':'Local preview nickname'}" value="${savedNick}" onkeydown="if(event.key==='Enter'){event.preventDefault();startWechatLogin()}">
+        <button type="button" class="btn-sm" style="white-space:nowrap" onclick="startWechatLogin()">${lang==='zh'?'本机预览':(lang==='ko'?'로컬 미리보기':'Preview')}</button>
+      </div>
     </div>`;
+}
+function loadWechatQrSdk(){
+  if(window.WxLogin)return Promise.resolve();
+  if(wxLoginSdkPromise)return wxLoginSdkPromise;
+  wxLoginSdkPromise=new Promise((resolve,reject)=>{
+    const s=document.createElement('script');
+    s.src='https://res.wx.qq.com/connect/zh_CN/htmledition/js/wxLogin.js';
+    s.async=true;
+    s.onload=()=>resolve();
+    s.onerror=()=>{wxLoginSdkPromise=null;reject(Error('wxLogin.js load failed'))};
+    document.head.appendChild(s);
+  });
+  return wxLoginSdkPromise;
+}
+async function mountWechatQrCode(){
+  const box=$('wx-qr-container');if(!box)return;
+  const lang=currentLang();
+  if(WECHAT_OPEN_APPID){
+    try{
+      await loadWechatQrSdk();
+      box.innerHTML='';
+      const redirectUri=WECHAT_REDIRECT_URI||(location.origin+location.pathname);
+      new window.WxLogin({
+        self_redirect:false,
+        id:'wx-qr-container',
+        appid:WECHAT_OPEN_APPID,
+        scope:'snsapi_login',
+        redirect_uri:encodeURIComponent(redirectUri),
+        state:'wl_'+Date.now()+'_'+(++wxQrRefreshNonce),
+        style:'black'
+      });
+    }catch(e){
+      box.innerHTML=`<span class="bad" style="font-size:12.5px">${esc((lang==='zh'?'微信扫码组件加载失败：':'QR load failed: ')+String(e?.message||e))}</span>`;
+    }
+    return;
+  }
+  if(AUTH_API_BASE){
+    try{
+      const resp=await fetch(AUTH_API_BASE.replace(/\/$/,'')+'/api/auth/wechat/url?redirect='+encodeURIComponent(location.href));
+      const data=await resp.json();
+      if(data?.qrUrl){
+        box.innerHTML=`<img src="${esc(data.qrUrl)}" alt="微信扫码登录" style="width:180px;height:180px;object-fit:contain">`;
+        return;
+      }
+      if(data?.url){
+        box.innerHTML=`<button type="button" class="wechat-btn" onclick="location.href='${esc(data.url)}'">${lang==='zh'?'打开微信官方扫码页':'Open WeChat QR Page'}</button>`;
+        return;
+      }
+      throw Error('missing qrUrl/url');
+    }catch(e){
+      box.innerHTML=`<span class="bad" style="font-size:12.5px">${esc((lang==='zh'?'获取微信二维码失败：':'QR request failed: ')+String(e?.message||e))}</span>`;
+    }
+  }
 }
 function startAuthCooldown(){
   if(authSmsTimer)clearInterval(authSmsTimer);
