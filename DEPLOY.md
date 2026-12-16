@@ -72,8 +72,15 @@ node --env-file=.env report.mjs --feedback --contacts
 
 ## 7. 短信与成本
 
-- 目前仅支持中国大陆手机号。腾讯云使用 TENCENT_SECRET_ID、TENCENT_SECRET_KEY、SMS_APP_ID、SMS_SIGN、SMS_TEMPLATE_ID。需可用的短信签名、验证码模板与发送权限。模板仅有验证码时 SMS_INCLUDE_MINUTES=no，依次包含验证码和分钟数时填 yes。不要提交密钥。也可只配替代网关 SMS_URL 和 SMS_TOKEN，HTTPS POST Bearer，接收 {to, code, ttl}，成功返回 {"ok":true}。
+- 目前仅支持中国大陆手机号。腾讯云仅供已具备发送资格的主体选用，使用 TENCENT_SECRET_ID、TENCENT_SECRET_KEY、SMS_APP_ID、SMS_SIGN、SMS_TEMPLATE_ID。需可用的短信签名、验证码模板与发送权限。模板仅有验证码时 SMS_INCLUDE_MINUTES=no，依次包含验证码和分钟数时填 yes。不要提交密钥。也可只配替代网关 SMS_URL 和 SMS_TOKEN，HTTPS POST Bearer，接收 {to, code, ttl}，成功返回 {"ok":true}。
 - 验证码有效 5 分钟，最多尝试 5 次。单号 60 秒间隔、滚动 24 小时 3 条，同一 IP 每小时 12 条。全站 SMS_DAILY_CAP 默认滚动 24 小时 120 次请求，失败也占额度。另设服务商消费告警和限额。登录会话 30 天，公共设备主动退出。生产使用 HTTPS。禁止代理记录验证码、完整手机号和请求体。
 - 学习记录按账号分区留在浏览器，清理站点数据会丢失，换设备不会自动同步。旧站没有账号归属的记录不自动关联。切换域名前导出 JSON。历史邮箱账号如有存量付费或备份，应先核实并迁移，不会自动映射至手机。密钥变更会影响身份识别。
 - TRIAL_ENABLED=yes 独立开启，不要求 BILLING_ENABLED。默认不收款。北京时间每天一组五题，看中文及首字母提示拼词，答对至少 3 题为有效日。第 30 天起滚动计算近 30 天，至少 20 个有效日和 30 个不同词在两个有效日答对。每个账号仅一次手动开通，连续 168 小时，不绑卡。验证仅衡量提示拼写，和三项跨日诊断独立。不接受前端自报总分。服务端保留参与起始日及近 30 天答对的内置词编号，领取时删除明细，保留试用到期时间避免重复领取。内测中保持 WORDS 顺序不变。
 - 真实短信、隐私与条款页、服务商授权、数据删除入口与人工处理渠道、目标手机浏览器、备份恢复和账号隔离均应在招募前验证。测试用短信由本地替身接收，未产生真实账单。当前 Pro 仅提供手动加密云备份，不宣传 AI 服务。
+
+### 个人内测首选 · 阿里云号码认证服务
+
+1. 个人实名后在 https://dypns.console.aliyun.com/ 开通「短信认证」，核实按量价格。普通短信服务的套餐不通用。参考 https://help.aliyun.com/zh/pnvs/use-cases/sms-verify-for-individual-developers 。
+2. 在服务端的密钥管理中配置专用 RAM 用户 ALIYUN_ACCESS_KEY_ID 和 ALIYUN_ACCESS_KEY_SECRET，仅需调用 SendSmsVerifyCode。ALIYUN_SMS_SIGN 取当前控制台赠送的可用签名，ALIYUN_SMS_TEMPLATE 对应配套登录注册模板 100001，变量为 code 和 min。个人版短信显示平台预置签名。设置持久随机 APP_SECRET。不要在聊天、前端或仓库提交真实密钥。
+3. 只配置一个短信渠道，阿里云配置完整时优先。验证码由本服务生成与比对，关闭短信自动重发。滚动 30 天全站最多发起 SMS_30D_CAP=300 次，超过后停止新发，已登录会话不受影响。预算表只保存请求时间戳，失败也占额度。该限制只针对当前实例的数据库，不是云账户总账单上限。另设云端告警。
+4. 用 node --env-file=.env preflight.mjs --pilot 检查配置，先用本人手机验证一次收码、登录、刷新与退出，核对账单再启动邀请。短信、数据库、域名及托管费用分开核算。

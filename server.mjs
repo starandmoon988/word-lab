@@ -1,3 +1,5 @@
+import AliSms from '@alicloud/dypnsapi20170525';
+import OpenApi from '@alicloud/openapi-client';
 import tencent from 'tencentcloud-sdk-nodejs-sms';
 import {createServer} from 'node:http';
 import {readFileSync, mkdirSync} from 'node:fs';
@@ -11,6 +13,17 @@ const token=()=>randomBytes(32).toString('hex');
 function requireThat(condition,status=400){
   if(!condition)throw Object.assign(new Error('Request rejected'),{status});
 }
+const hasAli=env=>['ALIYUN_ACCESS_KEY_ID','ALIYUN_ACCESS_KEY_SECRET','ALIYUN_SMS_SIGN','ALIYUN_SMS_TEMPLATE'].every(k=>!!env[k]);
+export async function sendAli(client,env,to,code){
+  // Word Lab generates and checks the code locally. Never log the request or response.
+  const request=new AliSms.SendSmsVerifyCodeRequest({
+    countryCode:'86',phoneNumber:to.slice(3),signName:env.ALIYUN_SMS_SIGN,
+    templateCode:env.ALIYUN_SMS_TEMPLATE,templateParam:JSON.stringify({code,min:'5'}),
+    autoRetry:0,interval:60,validTime:300,codeLength:6,returnVerifyCode:false
+  });
+  const {body}=await client.sendSmsVerifyCode(request);
+  requireThat(body?.code==='OK'&&body.success===true,502);
+}
 const hasTencent=env=>['TENCENT_SECRET_ID','TENCENT_SECRET_KEY','SMS_APP_ID','SMS_SIGN','SMS_TEMPLATE_ID'].every(k=>!!env[k]);
 export async function sendTencent(client,env,to,code){
   const result=await client.SendSms({
@@ -20,7 +33,7 @@ export async function sendTencent(client,env,to,code){
   requireThat(result?.SendStatusSet?.[0]?.Code==='Ok',502);
 }
 export function features(env){
-  const auth=!!(env.APP_SECRET?.length>=32 && (hasTencent(env)||env.SMS_URL?.startsWith('https://') && env.SMS_TOKEN));
+  const auth=!!(env.APP_SECRET?.length>=32 && (hasAli(env)||hasTencent(env)||env.SMS_URL?.startsWith('https://') && env.SMS_TOKEN));
   const price=Number(env.PRICE_MINOR);
   const billing=auth&&env.BILLING_ENABLED==='yes'&&!!env.STRIPE_SECRET_KEY&&!!env.STRIPE_WEBHOOK_SECRET
     &&Number.isSafeInteger(price)&&price>=100&&price<=999999&&['usd','cny'].includes(env.CURRENCY)
@@ -37,11 +50,16 @@ export function application(env=process.env,services={}){
   const flags=features(env);
   if(env.BILLING_ENABLED==='yes'&&!flags.plan)throw Error('Incomplete checkout configuration');
   const stripe=services.stripe||(env.STRIPE_SECRET_KEY?new Stripe(env.STRIPE_SECRET_KEY,{timeout:10000}):null);
+  const ali=hasAli(env)?new AliSms.default(new OpenApi.Config({
+    accessKeyId:env.ALIYUN_ACCESS_KEY_ID,accessKeySecret:env.ALIYUN_ACCESS_KEY_SECRET,
+    endpoint:'dypnsapi.aliyuncs.com',connectTimeout:4000,readTimeout:10000
+  })):null;
   const client=hasTencent(env)?new tencent.sms.v20210111.Client({
     credential:{secretId:env.TENCENT_SECRET_ID,secretKey:env.TENCENT_SECRET_KEY},
     region:'ap-guangzhou',profile:{httpProfile:{reqTimeout:10}}
   }):null;
   const send=services.send|| (async (to,code)=>{
+    if(ali)return sendAli(ali,env,to,code);
     if(client)return sendTencent(client,env,to,code);
     const r=await fetch(env.SMS_URL,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
       headers:{Authorization:'Bearer '+env.SMS_TOKEN,'Content-Type':'application/json'},
@@ -53,6 +71,7 @@ export function application(env=process.env,services={}){
   const db=new DatabaseSync(dir+'/lab.sqlite');
   db.exec(`PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS sends(uid TEXT,at INT);
+    CREATE TABLE IF NOT EXISTS sms_budget(at INT);
     CREATE TABLE IF NOT EXISTS enrollment(uid TEXT PRIMARY KEY,start INT);
     CREATE TABLE IF NOT EXISTS trials(uid TEXT PRIMARY KEY,expiry INT);
     CREATE TABLE IF NOT EXISTS checks(uid TEXT,d INT,passed TEXT,PRIMARY KEY(uid,d));
@@ -95,6 +114,7 @@ export function application(env=process.env,services={}){
   }
   function cleanup(){
     run('DELETE FROM sends WHERE at<?',Date.now()-day);
+    run('DELETE FROM sms_budget WHERE at<?',Date.now()-30*day);
     run('DELETE FROM checks WHERE d<?',dateIndex(Date.now())-29);
     run('DELETE FROM enrollment WHERE uid NOT IN (SELECT uid FROM checks)');
     const now=services.now?.()??Date.now();
@@ -201,6 +221,8 @@ export function application(env=process.env,services={}){
           const cutoff=now-day;
           requireThat(one('SELECT COUNT(*) AS n FROM sends WHERE at>?',cutoff).n<Number(env.SMS_DAILY_CAP||120),429);
           requireThat(one('SELECT COUNT(*) AS n FROM sends WHERE at>? AND uid=?',cutoff,id).n<3,429);
+          requireThat(one('SELECT COUNT(*) AS n FROM sms_budget WHERE at>?',now-30*day).n<Number(env.SMS_30D_CAP||300),429);
+          run('INSERT INTO sms_budget VALUES(?)',now);
           run('INSERT INTO sends VALUES(?,?)',id,now);
           const code=String(randomInt(100000,1000000));
           run('INSERT OR REPLACE INTO codes VALUES(?,?,?,0)',id,hash(id+code),now+300000);

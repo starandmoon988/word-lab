@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import Stripe from 'stripe';
-import {application,features,sendTencent} from '../server.mjs';
+import {application,features,sendTencent,sendAli} from '../server.mjs';
 
 test('no checkout with missing configuration',()=>{
   assert.equal(features({BILLING_ENABLED:'yes'}).plan,null);
@@ -115,4 +115,28 @@ test('Tencent SMS adapter validates delivery request status without sending',asy
   }};
   await sendTencent(mock,env,'+8613800000000','123456');
   await assert.rejects(sendTencent({SendSms:async()=>({SendStatusSet:[{Code:'Error'}]})},env,'',''));
+});
+
+test('personal PNVS template and rolling pilot budget, no network calls',async t=>{
+  const dir=mkdtempSync(tmpdir()+'/wordlab-'),origin='http://127.0.0.1:3000';
+  const env={PUBLIC_ORIGIN:origin,DATA_DIR:dir,APP_SECRET:'a'.repeat(40),ALIYUN_ACCESS_KEY_ID:'mock',ALIYUN_ACCESS_KEY_SECRET:'test',ALIYUN_SMS_SIGN:'demo',ALIYUN_SMS_TEMPLATE:'100001',SMS_30D_CAP:'1'};
+  assert.equal(features(env).auth,true);
+  const fake={sendSmsVerifyCode:async r=>{
+    assert.equal(r.phoneNumber,'13800000000');assert.equal(r.countryCode,'86');
+    assert.deepEqual(JSON.parse(r.templateParam),{code:'123456',min:'5'});
+    assert.equal(r.templateCode,'100001');assert.equal(r.validTime,300);assert.equal(r.autoRetry,0);
+    return {body:{success:true,code:'OK'}};
+  }};
+  await sendAli(fake,env,'+8613800000000','123456');
+  await assert.rejects(sendAli({sendSmsVerifyCode:async()=>({body:{success:false}})},env,'+8613800000000','123456'));
+  let now=Date.now();
+  const app=application(env,{send:async()=>{},now:()=>now});
+  await new Promise(r=>app.listen(0,'127.0.0.1',r));
+  t.after(async()=>{await new Promise(r=>app.close(r));rmSync(dir,{recursive:true,force:true})});
+  const request=()=>fetch('http://127.0.0.1:'+app.address().port+'/api/code',{method:'POST',body:JSON.stringify({phone:'13800000000'}),headers:{'Content-Type':'application/json',origin}});
+  assert.equal((await request()).status,200);
+  now+=2*86400000;
+  assert.equal((await request()).status,429);
+  now+=29*86400000;
+  assert.equal((await request()).status,200);
 });
