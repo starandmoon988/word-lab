@@ -20,7 +20,7 @@ if(live){
   check(env.PILOT_VERIFIED==='yes','device and merchant sandbox acceptance');
 }
 if(cfg.auth||billing||env.METRICS_ENABLED==='yes')check(env.APP_SECRET?.length>=32&&new Set(env.APP_SECRET).size>=12,'APP_SECRET');
-if(billing||env.RESEND_API_KEY)check(cfg.auth,'email login settings');
+if(billing||env.SMS_URL||env.TENCENT_SECRET_ID||env.TRIAL_ENABLED==='yes'||process.argv.includes('--pilot'))check(cfg.auth,'SMS login settings');
 if(billing){
   check(cfg.terms&&cfg.privacy&&cfg.support,'terms, privacy and support');
   check(cfg.plan,'billing parameters');

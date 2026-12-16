@@ -26,14 +26,24 @@ for(let i=0;i<3;i++){play();if(activeQueuePos+1<activeQueue.length)advanceQueue(
 if(quiz.length&&idx<quiz.length&&$('main').innerHTML.includes('id="submit"'))play();
 assert($('main').innerHTML.includes('本次新词诊断'));
 goHome();$('fb-message').value='test';await submitFeedback();
-assert(feedbackNotice.msg.includes('仅保存在此浏览器'));
+assert(feedbackNotice.msg.includes('反馈仅保存在'));
 assert.equal(diagnosis({scores:[true,undefined,undefined,true]}),'partial');
 assert.equal(diagnosis({scores:[true,true,true],unsure:true}),'unsure');
 assert.equal(diagnosis({scores:[true,true,true]}),'pass');
 assert.equal(db.srs["index"].next,later(1));
 assert.equal(db.errors.indefinite.pending,settings.retestRequired);
 for(const lang of ["ko","en","zh"]){settings.lang=lang;assert(diagnosticReport().html.includes(diagnosticCopy().title))}
-localStorage.setItem=()=>{throw Error("quota")};
+assert.equal(reviewQuestions('collective')[0].type,'spell');
+assert.equal(reviewQuestions('giant')[0].skill,'context');
+assert.deepEqual(reviewQuestions('enquiry').map(q=>q.skill).sort(),['audio','context']);
+assert(gradeSkill('collective','meaning',true,false)>0);
+assert(gradeSkill('collective','audio',true,false)>0);
+db.skills.collective.audio.last=later(-1);
+const remain=gradeSkill('collective','audio',true,false);
+assert.equal(remain,settings.retestRequired-1);
+assert.equal(gradeSkill('collective','audio',true,false),remain);
+assert(gradeSkill('collective','audio',true,true)>0);
+studyStore.setItem=()=>{throw Error("quota")};
 const before=db.feedbacks.length;await submitFeedback();assert.equal(db.feedbacks.length,before);assert.equal($("fb-warn").textContent,diagnosticCopy().storage);
 assert(!diagnosticReport().html.includes("全部掌握"));
 let questions=0;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="用自己的词表测词义、听写和语境。发现认得却用不准的单词，集中复习并导出错题。"><meta name="theme-color" content="#196348">
-<title>Word Lab · 背完来测，揪出“假熟词”</title>
+<title>Word Lab · 假熟词检测官</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect x='2' y='2' width='36' height='36' rx='10' fill='%232F6E4E'/%3E%3Cpath d='M9 14.5L14.2 26.5L19.5 16L20.8 18.6' stroke='%23FFFFFF' stroke-width='3.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M20.8 18.6L24.6 26.5L31.4 12.2' stroke='%23E6AF65' stroke-width='3.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
@@ -400,6 +400,63 @@ body.home-view #import-panel #shot-text{width:100%;height:114px;max-height:350px
 </style>
 </head>
 <body class="home-view">
+<section id="gate" style="max-width:460px;margin:7vh auto;padding:clamp(18px,6vw,36px);background:white;border-radius:24px;border:1px solid #dae6de;box-shadow:0 12px 45px #2345320a">
+  <div style="display:flex;gap:12px;align-items:center;color:#286443;font-size:20px;font-weight:700">
+    <svg width="42" height="42" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#2e6d50"/><g stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16L17 32L24 18L26 22" stroke="white"/><path d="M26 22L31 32L40 12" stroke="#eab264"/></g></svg>Word Lab
+  </div>
+  <h1 style="font-size:24px;line-height:1.45;margin:26px 0 10px">背过的单词，你真的掌握了吗？</h1>
+  <p style="line-height:1.75">测词义、听写和语境，找出还用不准的词。按错因复测，隔天再看有没有进步。</p>
+  <p style="color:#296246;font-weight:600">基础学习永久免费 · 不限词数 · 完整导出</p>
+  <form id="signin" hidden>
+    <label for="phone">中国大陆手机号</label>
+    <input required type="tel" id="phone" autocomplete="tel" placeholder="请输入手机号" maxlength="14" style="width:100%;padding:12px;margin:8px 0 12px;font-size:16px;border:1px solid #bfd4c5;border-radius:10px">
+    <div style="display:flex;gap:8px">
+      <input required id="otp" aria-label="短信验证码" autocomplete="one-time-code" placeholder="6 位验证码" pattern="[0-9]{6}" inputmode="numeric" maxlength="6" style="min-width:0;flex:1;padding:12px;font-size:16px;border:1px solid #bfd4c5;border-radius:10px">
+      <button type="button" id="send-code">发送验证码</button>
+    </div>
+    <p style="font-size:13px;line-height:1.7">首次验证自动注册。手机号用于登录验证，验证码 5 分钟有效。学习记录按账号保存在此浏览器。<span id="policies"></span></p>
+    <button id="sign-button" class="primary" style="width:100%;padding:14px">登录 / 注册</button>
+  </form>
+  <p id="login-note" role="status" aria-live="polite">内测尚未开放登录。此版本需要短信登录服务。</p>
+</section>
+<script type="module">
+if(document.documentElement.dataset.localAssets){
+ const el=id=>document.getElementById(id),note=el('login-note'),send=el('send-code');
+ async function request(path,body){
+   const r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(18000)}:{cache:'no-store'});
+   if(!r.ok)throw Error(String(r.status));
+   return r.json();
+ }
+ async function submitLogin(login){
+   const phone=el('phone').value.trim(),code=el('otp').value.trim(),btn=login?el('sign-button'):send;
+   if(!/^(?:\+86)?1[3-9]\d{9}$/.test(phone)){note.textContent='请检查手机号。';return}
+   let cooldown=false;
+   btn.disabled=true;note.textContent='请稍候…';
+   try{
+     await request(login?'login':'code',login?{phone,code}:{phone});
+     if(login){location.reload();return}
+     note.textContent='验证码已发送，请在 5 分钟内输入。';el('otp').focus();
+     cooldown=true;let left=60;
+     const timer=setInterval(()=>{left--;send.textContent=left+' 秒';if(!left){clearInterval(timer);send.disabled=false;send.textContent='重新发送'}},1000);
+   }catch(e){note.textContent=e.message==='429'?'请求过于频繁，请稍后再试。':e.message==='401'?'验证码错误或已过期。':'暂时无法验证，请稍后再试。'}
+   finally{if(!cooldown)btn.disabled=false}
+ }
+ send.onclick=()=>submitLogin(false);
+ el('signin').onsubmit=e=>{e.preventDefault();submitLogin(true)};
+ try{
+   const cfg=await request('session');
+   if(cfg.signedIn)location.reload();
+   else if(cfg.auth){
+     for(const [url,label] of [[cfg.privacy,'隐私政策'],[cfg.terms,'服务条款']])if(url){
+       const a=document.createElement('a');a.href=url;a.textContent=' '+label;a.target='_blank';a.rel='noopener noreferrer';el('policies').append(a);
+     }
+     el('signin').hidden=false;note.textContent='';
+   }
+ }catch{note.textContent='无法连接登录服务，请刷新后重试。'}
+}
+</script>
+<template id="signed-app">
+
 <div class="wrap">
   <header>
     <div class="header-bar">
@@ -484,7 +541,7 @@ body.home-view #import-panel #shot-text{width:100%;height:114px;max-height:350px
   <div class="imp-top-bar">
     <div class="imp-head-row">
       <span class="pill" id="imp-pill">今天背什么，就测什么</span>
-      <p class="muted" id="imp-desc" style="margin:0;font-size:13.5px">支持上传背过单词的截图或文档（TXT / Word / PDF）。</p>
+      <p class="muted" id="imp-desc" style="margin:0;font-size:13.5px">支持上传背过单词的截图或文档（TXT / Excel / Word / PDF）。</p>
     </div>
     <div class="flex upload-bar">
       <label>
@@ -492,7 +549,7 @@ body.home-view #import-panel #shot-text{width:100%;height:114px;max-height:350px
         <input hidden id="shot-files" type="file" accept="image/png,image/jpeg,image/webp" multiple>
       </label>
       <button type="button" id="imp-doc-btn" onclick="document.getElementById('doc-file-input').click()">上传文档</button>
-      <input hidden id="doc-file-input" type="file" accept=".txt,.md,.csv,.tsv,.docx,.doc,.pdf,text/plain,text/csv,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" multiple>
+      <input hidden id="doc-file-input" type="file" accept=".xlsx,.txt,.md,.csv,.tsv,.docx,.doc,.pdf,text/plain,text/csv,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" multiple>
       <button id="shot-clear" type="button" class="hidden" onclick="clearShotFiles()">清空截图</button>
     </div>
   </div>
@@ -512,6 +569,8 @@ body.home-view #import-panel #shot-text{width:100%;height:114px;max-height:350px
     </div>
   </div>
   <textarea id="shot-text" spellcheck="false" placeholder="abandon&#10;benefit"></textarea>
+  <p id="save-info" class="muted" role="status"></p>
+  <label style="display:block;margin:8px 0"><input type="checkbox" id="blind-first"> <span id="blind-label"></span></label>
   <div class="test-action-row">
     <button type="button" class="primary test-cta" id="batch-generate" onclick="startUnifiedTest('full')"></button>
     <button type="button" class="test-cta" id="batch-fast" onclick="startUnifiedTest('fast')"></button>
@@ -1175,14 +1234,14 @@ const LOCALE_META={
 };
 const I18N={
   zh:{
-    docTitle:'Word Lab · 背完来测，揪出“假熟词”',
+    docTitle:'Word Lab · 假熟词检测官',
     heroTitle:'背完来测，揪出“假熟词”',
     examAria:'选择英语考试类型',
     examSelectLbl:'考试类型：',
     statBank:'词库',statDone:'已测',statReview:'今日复习',statWrong:'错题',statTime:'今日用时',
     close:'关闭',
     impPill:'今天背什么，就测什么',
-    impDesc:'支持上传背过单词的截图或文档（TXT / Word / PDF）。',
+    impDesc:'支持上传背过单词的截图或文档（TXT / Excel / Word / PDF）。',
     impUpload:'上传截图',
     impRead:'识别截图文字',
     impClear:'清空截图',
@@ -1201,7 +1260,7 @@ const I18N={
     examNames:{ielts:['雅思','雅思'],cet4:['大学四级','四级'],cet6:['大学六级','六级'],kaoyan:['考研英语','考研'],bec:['商务英语','商务英语'],toefl:['托福','托福']},
     accents:{'en-GB':'英式发音','en-US':'美式发音'},
     accentAuto:'随考纲默认',
-    planFreeBadge:(rem,lim)=>`今日剩 ${rem}/${lim}词`,
+
     planProBadge:'会员 · 不限词数',
     homeWordsSection:(isBatch,short,len)=>isBatch?`本批词表 (${len}词)`:`${short}核心词 (${len}词)`,
     quickBtns:(m,d,n)=>['① 识义 '+m+'题','② 听写 '+d+'题','③ 语境 '+n+'题'],
@@ -1224,9 +1283,9 @@ const I18N={
     estNeedOne:'请至少保留 1 项',
     startCustomBtn:'开始定制测试',
     needOneWarn:'请至少勾选 1 项。',
-    quotaExhaustedMsg:'今日新词额度已用完，可继续复习错题。',
-    quotaExhaustedStandalone:'今日新词额度已用完，可继续复习错题。',
-    quotaSliced:(rem,lim,taken)=>`免费版今日余 ${rem}/${lim} 词，已抽取 ${taken} 词。`,
+
+
+
     settingsPill:'学习计划',
     settingsTitle:'每日固定词量配置',
     settingsSummary:(n,r,d,acc)=>`当前生效每日新词 <b>${n}</b> · 科学复习上限 <b>${r}</b> · 听写 <b>${d}</b> 题 · ${acc}`,
@@ -1253,7 +1312,7 @@ const I18N={
     errCols:['单词','释义','错题次数','待变式复测','状态','下次复习','操作'],
     xlsxCols:['单词','中文意思','同义替换','累计错误次数','复测正确次数','剩余变式复测','掌握状态','最近测试日期','下次复习日期','错误题目及答案'],
     xlsxSheet:'错题总表',xlsxFile:(s,d)=>`Word_Lab_${s}_错题总表_${d}.xlsx`,
-    exportLimited:(cnt)=>`免费版已导出前 10 条错题 Excel（共 ${cnt} 条）；开启 Pro 可导出全部错题。`,
+
     shotPreviewsAria:'已上传截图，点击图片放大查看',
     fbPill:'共创优化',
     fbTitle:'意见反馈',
@@ -1336,7 +1395,7 @@ const I18N={
     statBank:'단어장',statDone:'응시',statReview:'오늘 복습',statWrong:'오답',statTime:'오늘 학습',
     close:'닫기',
     impPill:'오늘 외운 만큼 바로 테스트',
-    impDesc:'단어장 스크린샷(여러 장·Ctrl+V)이나 개인 단어장 파일(TXT/Word/PDF)을 올려 주세요.',
+    impDesc:'단어장 스크린샷(여러 장·Ctrl+V)이나 개인 단어장 파일(TXT/Excel/Word/PDF)을 올려 주세요.',
     impUpload:'＋ 단어 스크린샷 올리기',
     impRead:'이미지 텍스트 추출',
     impClear:'이미지 비우기',
@@ -1347,7 +1406,7 @@ const I18N={
     impSetLbl:'문제 유형:',
     impStart:'테스트 시작',
     impResume:'최근 단어장',
-    impUploadDoc:'단어장 업로드 (TXT/Word/PDF)',
+    impUploadDoc:'단어장 업로드 (TXT/Excel/Word/PDF)',
     resetBank:(s,n)=>`${s} 필수 단어 사용 (${n}단어)`,
     practiceNames:['뜻 맞히기 · 기본 독해','한국어 보고 영단어 찾기','유의어 · 유사 어휘 구별','연어 · 문맥 빈칸 훈련','실전 종합 혼합 세트'],
     contextSetNames:['핵심 예문 빈칸','문맥 의미 구별','동일 품사 유의어 빈칸','연어·문장 호응','실전 종합 문맥'],
@@ -1355,7 +1414,7 @@ const I18N={
     examNames:{toeic:['토익 TOEIC','TOEIC'],suneung:['수능 영어','수능'],ielts:['IELTS','IELTS'],toefl:['TOEFL','TOEFL'],teps:['텝스 TEPS','TEPS']},
     accents:{'en-GB':'영국 발음','en-US':'미국 발음'},
     accentAuto:'시험 기본 발음',
-    planFreeBadge:(rem,lim)=>`오늘 남은 단어 ${rem}/${lim}단어`,
+
     planProBadge:'멤버십 · 무제한',
     homeWordsSection:(isBatch,short,len)=>isBatch?`불러온 단어장 (${len}단어)`:`${short} 핵심 어휘 (${len}단어)`,
     quickBtns:(m,d,n)=>['① 뜻 테스트 '+m+'문항','② 받아쓰기 '+d+'문항','③ 문맥 테스트 '+n+'문항'],
@@ -1378,9 +1437,9 @@ const I18N={
     estNeedOne:'최소 1개 라운드를 선택해 주세요',
     startCustomBtn:'맞춤 테스트 시작',
     needOneWarn:'최소 1개 이상의 테스트를 체크해 주세요.',
-    quotaExhaustedMsg:'오늘 새 단어 한도를 모두 사용했습니다. 오답은 계속 복습할 수 있습니다.',
-    quotaExhaustedStandalone:'오늘 새 단어 한도를 모두 사용했습니다. 오답은 계속 복습할 수 있습니다.',
-    quotaSliced:(rem,lim,taken)=>`오늘 무료 잔여 ${rem}/${lim}단어 기준으로 ${taken}단어를 먼저 출제했습니다.`,
+
+
+
     settingsPill:'학습 루틴',
     settingsTitle:'일일 학습량 및 발음 설정',
     settingsSummary:(n,r,d,acc)=>`일일 새 단어 <b>${n}</b> · 과학 복습 상한 <b>${r}</b> · 받아쓰기 <b>${d}</b>문항 · ${acc}`,
@@ -1407,7 +1466,7 @@ const I18N={
     errCols:['단어','뜻','오답 횟수','남은 재테스트','상태','다음 복습','관리'],
     xlsxCols:['단어','한국어 뜻','유의어','누적 오답','재테스트 정답','남은 재테스트','숙달 상태','최근 응시일','다음 복습일','오답 기록'],
     xlsxSheet:'오답노트',xlsxFile:(s,d)=>`Word_Lab_${s}_오답노트_${d}.xlsx`,
-    exportLimited:(cnt)=>`무료 버전은 상위 10개 오답까지 Excel 저장이 가능합니다(총 ${cnt}개). 전체 내보내기는 Pro에서 지원됩니다.`,
+
     shotPreviewsAria:'업로드한 스크린샷 미리보기 (클릭하여 확대)',
     fbPill:'함께 만들기',
     fbTitle:'의견 보내기',
@@ -1490,7 +1549,7 @@ const I18N={
     statBank:'Bank',statDone:'Tested',statReview:'Reviewed',statWrong:'Missed',statTime:'Today',
     close:'Close',
     impPill:'Test whatever you studied today',
-    impDesc:'Upload vocab screenshots (multi-image / Ctrl+V paste) or custom word lists (TXT / Word / PDF).',
+    impDesc:'Upload vocab screenshots (multi-image / Ctrl+V paste) or custom word lists (TXT / Excel / Word / PDF).',
     impUpload:'＋ Upload Screenshots',
     impRead:'Extract Words (OCR)',
     impClear:'Clear Images',
@@ -1501,7 +1560,7 @@ const I18N={
     impSetLbl:'Quiz Style:',
     impStart:'Start Quiz',
     impResume:'Last List',
-    impUploadDoc:'Upload Word List (TXT/Word/PDF)',
+    impUploadDoc:'Upload Word List (TXT/Excel/Word/PDF)',
     resetBank:(s,n)=>`Use ${s} Core List (${n})`,
     practiceNames:['Meaning Recognition','Definition to Word','Synonym Match','Collocation & Context','Mixed Mastery Check'],
     contextSetNames:['Core Sentence Cloze','Contextual Sense','Same-POS Distinction','Collocations & Fit','Mixed Real Context'],
@@ -1509,7 +1568,7 @@ const I18N={
     examNames:{ielts:['IELTS','IELTS'],toefl:['TOEFL','TOEFL'],sat:['SAT / ACT','SAT/ACT'],gre:['GRE / GMAT','GRE/GMAT'],business:['Business English','Business']},
     accents:{'en-GB':'UK Accent','en-US':'US Accent'},
     accentAuto:'Auto by Exam',
-    planFreeBadge:(rem,lim)=>`Free · ${rem}/${lim} left`,
+
     planProBadge:'Member · Unlimited',
     homeWordsSection:(isBatch,short,len)=>isBatch?`Current Batch (${len} words)`:`${short} Core Words (${len} words)`,
     quickBtns:(m,d,n)=>['① Meaning ('+m+')','② Spelling ('+d+')','③ Context ('+n+')'],
@@ -1532,9 +1591,9 @@ const I18N={
     estNeedOne:'Select at least 1 round',
     startCustomBtn:'Start Custom Session',
     needOneWarn:'Please select at least 1 round first.',
-    quotaExhaustedMsg:'Daily limit reached. You can still review mistakes.',
-    quotaExhaustedStandalone:'Daily limit reached. You can still review mistakes.',
-    quotaSliced:(rem,lim,taken)=>`Free tier has ${rem}/${lim} words left today—loaded ${taken} word(s).`,
+
+
+
     settingsPill:'Study Plan',
     settingsTitle:'Daily Goals & Accent Preferences',
     settingsSummary:(n,r,d,acc)=>`Daily new <b>${n}</b> · Adaptive review cap <b>${r}</b> · Spelling <b>${d}</b> · ${acc}`,
@@ -1561,7 +1620,7 @@ const I18N={
     errCols:['Word','Meaning','Misses','Pending Retests','Status','Next Review','Actions'],
     xlsxCols:['Word','Meaning','Synonyms','Total Misses','Retest Passes','Pending Retests','Status','Last Tested','Next Review','Mistake History'],
     xlsxSheet:'Mistake Bank',xlsxFile:(s,d)=>`Word_Lab_${s}_Mistakes_${d}.xlsx`,
-    exportLimited:(cnt)=>`Free tier exports up to 10 mistakes (${cnt} total). Unlock Pro for full Excel export.`,
+
     shotPreviewsAria:'Uploaded screenshots, click an image to zoom',
     fbPill:'Feedback',
     fbTitle:'Share Feedback',
@@ -1638,10 +1697,20 @@ const I18N={
   }
 };
 
+// Only a server-rendered authenticated page can select a persistent namespace.
+const profile=document.documentElement.dataset.profile||'';
+const studyStore={
+ getItem:k=>localStorage.getItem(profile+':'+k),
+ setItem:(k,v)=>localStorage.setItem(profile+':'+k,v),
+ removeItem:k=>localStorage.removeItem(profile+':'+k)
+};
+function recordNotice(){
+ return tr('学习记录保存在此浏览器，换设备前请导出备份。','Progress stays in this browser. Export before switching devices.','이 브라우저에 저장됩니다. 기기를 바꾸기 전에 백업하세요.');
+}
 const KEY='ielts_wordlab_50_20261108_v1';
 const SHOT_KEY='liz_screenshot_words_v1';
 const SETTINGS_KEY='ielts_wordlab_settings_v1';
-const FREE_DAILY_LIMIT=30;
+
 const DEFAULT_SETTINGS={lang:'zh',examType:'ielts',accentPref:'auto',dailyNewTarget:10,dailyReviewTarget:20,dictationCount:10,dictationSource:'custom',retestRequired:2,errChallengeMode:'high',studyOrder:'asc'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1650,7 +1719,7 @@ const later=n=>{let d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateS
 
 let settings={...DEFAULT_SETTINGS};
 try{
-  const savedCfg=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null');
+  const savedCfg=JSON.parse(studyStore.getItem(SETTINGS_KEY)||'null');
   if(savedCfg&&typeof savedCfg==='object'){
     const langCode=LOCALE_META[savedCfg.lang]?.active?savedCfg.lang:'zh';
     const meta=LOCALE_META[langCode];
@@ -1710,8 +1779,8 @@ function hasTargetLangText(txt,lang=currentLang()){
 const localAssets=document.documentElement.dataset.localAssets==='1';
 let service={},FEEDBACK_ENDPOINT='',onlineWords=false,visitor='',sessionReady=false;
 const tr=(zh,en,ko)=>currentLang()==='ko'?ko:currentLang()==='en'?en:zh;
-const preference=k=>{try{return localStorage.getItem('wl_'+k)||''}catch{return ''}};
-function remember(k,v){try{localStorage.setItem('wl_'+k,v)}catch{}}
+const preference=k=>{try{return studyStore.getItem('wl_'+k)||''}catch{return ''}};
+function remember(k,v){try{studyStore.setItem('wl_'+k,v)}catch{}}
 onlineWords=preference('lookup')==='yes';
 visitor=preference('metrics');
 function isPro(){return !!service.signedIn&&service.expiry>Date.now()}
@@ -1719,12 +1788,15 @@ function updateAuthButton(){
   const btn=$('auth-open-btn');
   btn.classList.toggle('hidden',!service.auth);
   btn.textContent=service.signedIn?tr('账户','Account','계정'):tr('登录','Sign in','로그인');
-  $('hero-head').textContent=tr('背完了，哪些词还用不准？','Which words still trip you up?','외운 단어, 제대로 쓸 수 있을까요?');
+  $('hero-head').textContent=tr('背过的单词，你真的掌握了吗？','Which words still trip you up?','외운 단어, 제대로 쓸 수 있을까요?');
   $('hero-line').textContent=tr('粘贴今天背过的词，或直接用内置词库。测词义、听写和语境，找出假熟词。','Paste a list or use the built-in words. Check meaning, dictation and context.','오늘 외운 단어를 붙여 넣거나 기본 단어장으로 뜻과 받아쓰기, 문맥을 확인해 보세요.');
   $('imp-pill').textContent=tr('本次测试','Your test','이번 테스트');
   $('imp-editor-lbl').textContent=tr('我的词表','My words','내 단어');
   $('shot-text').placeholder=tr('每行一个英文单词，留空使用内置词库','One word per line. Leave blank for the built-in list.','한 줄에 한 단어씩 입력하세요. 비워 두면 기본 단어장을 사용합니다.');
   $('quick-links').innerHTML=`<button onclick="weekReport()">${tr('近 7 天','Last 7 days','최근 7일')}</button><button onclick="backup()">${L().backupBtn}</button><button onclick="showPrivacy()">${tr('数据与隐私','Data & privacy','데이터 및 개인정보')}</button>`;
+  $('save-info').textContent=recordNotice();
+  $('blind-label').textContent=tr('完整检测先听写，避免提前看到拼法','Start full test with dictation','전체 테스트에서 받아쓰기 먼저 하기');
+  $('quick-links').insertAdjacentHTML('beforeend','<button onclick="formPractice()">'+tr('词形专项','Word forms','단어 형태')+'</button><button onclick="launchStandalone(4)">'+tr('按错因复测','Retest weak skills','취약 영역 재시험')+'</button>');
 }
 async function api(path,body){
   const options=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};
@@ -1739,6 +1811,7 @@ async function refreshService(){
   if(!localAssets)return;
   try{
     const data=await api('session');
+    if((data.profile||'')!==profile){location.reload();return}
     if(typeof data.auth!=='boolean')return;
     service=data;
     FEEDBACK_ENDPOINT=service.feedback?'/api/feedback':'';
@@ -1762,7 +1835,7 @@ function policyLinks(){
 }
 function showPrivacy(){
   showPanel(tr('数据与隐私','Data & privacy','데이터 및 개인정보'),'Word Lab',`
-  <p>${tr('学习记录和词表保存在当前浏览器，退出账号不会清空。使用公共设备时请清除站点数据。导出文件包含学习内容，请妥善保管。','Lists and progress stay in this browser even after logout. Clear site data on shared devices. Protect your exports.','로그아웃해도 이 브라우저에 학습 기록과 단어장이 남습니다. 공용 기기에서는 사이트 데이터를 삭제하고 백업 파일을 안전하게 보관하세요.')}</p>
+  <p>${recordNotice()} ${tr('退出后学习记录仍在该设备，公共设备请清除站点数据。','Clear site data on shared devices after logout.','공용 기기에서는 로그아웃 후 사이트 데이터를 삭제하세요.')}</p>
   <p>${tr('图片和文档在本机解析，识别组件可能从外部加载。系统语音可能由设备提供商联网合成。','Files are processed on this device. OCR and PDF components may load remotely. Device voices may use network services.','파일은 기기에서 처리됩니다. 인식 모듈을 내려받거나 기기 음성을 합성할 때 인터넷을 사용할 수 있습니다.')}</p>
   <label><input type="checkbox" ${onlineWords?'checked':''} onchange="onlineWords=this.checked;remember('lookup',onlineWords?'yes':'no')"> ${tr('允许联网查词、翻译和补充发音','Allow online dictionary, translation and audio','온라인 사전, 번역 및 음성 보완 허용')}</label>
   <p class="muted">${tr('可能向下列服务发送查询词或释义。关闭时仅使用已有词条和设备语音。','Words or definitions may be sent to these services. Otherwise only cached entries and device voices are used.','아래 서비스에 단어나 뜻을 보낼 수 있습니다. 해제하면 저장된 단어와 기기 음성만 사용합니다.')} DictionaryAPI, Datamuse, Google Translate, MyMemory.</p>
@@ -1781,20 +1854,40 @@ function openProModal(reason=''){
   proReasonMsg=reason;track('offer');renderProModal();
 }
 function openAuthModal(){openProModal()}
+function trialCard(){
+ const p=service.trial;
+ if(!p||p.used||isPro())return '';
+ return `<section><h3>${tr('30 天学习记录','30-day study','30일 학습 기록')}</h3>
+ <p>${tr('自愿参加。每天一次，按北京时间，5 题独立拼写答对至少 3 题计一天。第 30 天起，近 30 天满 20 天且至少 30 个不同词在两个有效日拼对，可自选开启一次 7 天 Pro 加密云备份。无需绑卡，到期自动结束。仅提交这组答案，服务器保留日期和答对的词号用于核验，领取后保留开通状态。','Optional · 3/5 spellings once daily (Beijing time). From day 30, reach 20 days and 30 words correct on two qualifying days in the last 30 days for one 7-day Pro backup trial. No renewal. Answers are checked online. Dates and correct IDs are retained for verification.','선택 참여 · 베이징 기준 하루 한 번 5개 중 3개 이상 정답. 30일째부터 최근 30일간 20일 이상, 서로 다른 날 2회 맞힌 단어 30개 이상이면 Pro 백업 7일 1회 체험. 자동 갱신 없음. 서버에서 답을 확인하고 날짜와 정답 번호를 저장합니다.')}</p>
+ <p>${p.days}/20 ${tr('天','days','일')} · ${p.words}/30 ${tr('词','words','단어')}</p>
+ ${p.eligible?`<button onclick="accountAction('trial',this)">${tr('开始 7 天体验','Start 7-day trial','7일 체험 시작')}</button>`:p.done?tr('今日已提交','Submitted today','오늘 제출 완료'):`<button onclick="checkIn(this)">${tr('开始今日 5 题','Today’s five','오늘의 다섯 문제')}</button>`}</section>`;
+}
+async function checkIn(btn,d){
+ btn.disabled=true;
+ try{
+   if(d===undefined){
+     const r=await api('check',{});
+     showPanel('Word Lab',tr('每日拼写 · 每天可提交一次','Daily spelling · one attempt','오늘의 철자 · 하루 한 번'),
+      r.prompts.map((p,i)=>`<label>${esc(p.meaning)} · ${esc(p.first)}… (${p.length})<input id="daily-${i}" required maxlength="50" autocomplete="off" spellcheck="false" autocapitalize="none"></label>`).join('')+
+      `<button onclick="checkIn(this,${r.d})">${tr('提交并签到','Submit','제출')}</button>`);
+   }else{
+     const answers=Array.from({length:5},(_,i)=>$('daily-'+i).value.trim());
+     if(answers.includes('')){ $('account-note').textContent=tr('请完成全部 5 题，不会可填 ?','Complete all five. Use ? to skip.','다섯 문제에 답하세요. 모르면 ? 를 입력하세요.');return }
+     const r=await api('check',{d,answers});
+     service.trial=r.trial;
+     proReasonMsg=r.correct+'/5 · '+r.words.join(' / ');renderProModal();
+   }
+ }catch{$('account-note').textContent=tr('未能提交或已提交，请重新打开账户核对。','Reopen account to check status.','계정을 다시 열어 확인하세요.')}
+ finally{btn.disabled=false}
+}
 function renderProModal(){
   const t=service.plan;
-  let html=`<p>${esc(proReasonMsg)}</p><p>${tr('免费版每天可测 30 个新词，当天已测词可反复练习。错题复习不限次数，Excel 可导出前 10 条。','Free includes 30 new words per day, same-day retries, unlimited mistake review and the first 10 Excel rows.','무료로 매일 새 단어 30개를 테스트하고 당일 단어와 오답을 반복 학습할 수 있습니다. 엑셀은 10개까지 저장됩니다.')}</p>`;
+  let html=`<p>${esc(proReasonMsg)}</p><p>${tr('基础学习永久免费。不限每日词数，完整导出错题。每批最多 200 词。','Free learning, unlimited daily words and full exports. Up to 200 words per batch.','기본 학습과 전체 내보내기는 무료입니다. 하루 제한 없이 한 번에 최대 200단어까지 가능합니다.')}</p><p>${recordNotice()}</p>`;
   if(!t&&!isPro())html+=`<p>${tr('内测期间暂未开放购买。','Purchases are not available in this beta.','현재 베타 버전에서는 결제할 수 없습니다.')}</p>`;
-  if(t||isPro())html+=`<p>${tr('Pro 取消每日新词限制，支持完整错题导出和手动加密云备份。每批最多 200 词。','Pro removes daily limits, enables full exports and encrypted manual backups. Up to 200 words per batch.','Pro는 일일 제한 없이 한 번에 최대 200개까지 테스트할 수 있으며 전체 오답 저장과 암호화 백업을 지원합니다.')}</p>`;
-  if(service.auth&&!service.signedIn){
-    html+=`<p>${tr('邮箱仅用于发送验证码和识别账号，验证码 10 分钟内有效。','Use your email for a 10-minute code and account identification.','이메일은 인증번호 전송과 계정 식별에 사용합니다. 인증번호는 10분간 유효합니다.')}</p>
-      <input id="account-email" type="email" autocomplete="email" aria-label="Email" placeholder="Email">
-      <button onclick="accountAction('code',this)">${tr('发送验证码','Send code','인증번호 받기')}</button>
-      <input id="login-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="${tr('6 位验证码','6-digit code','인증번호 6자리')}">
-      <button class="primary" onclick="accountAction('login',this)">${tr('登录','Sign in','로그인')}</button>`;
-  }
+  if(t||isPro())html+=`<p>${tr('Pro 提供手动加密云备份。','Pro includes encrypted cloud backup.','Pro는 암호화된 클라우드 백업을 지원합니다.')}</p>`;
   if(service.signedIn){
     html+=`<p>${tr('已登录','Signed in','로그인됨')} · ${isPro()?'Pro · '+new Date(service.expiry).toLocaleString():'Free'}</p>`;
+    html+=trialCard();
     if(t&&!isPro()){
       const price=new Intl.NumberFormat(undefined,{style:'currency',currency:t.currency}).format(t.price/100);
       html+=`<label><input id="pay-consent" type="checkbox"> ${tr('我已阅读并同意下方条款及退款规则','I agree to the terms and refund policy below','아래 약관 및 환불 규정에 동의합니다.')}</label>
@@ -1809,7 +1902,7 @@ function renderProModal(){
     }
     html+=`<button onclick="accountAction('logout',this)">${tr('退出登录','Sign out','로그아웃')}</button>`;
   }
-  showPanel('Word Lab',tr('账户与使用额度','Account & limits','계정 및 이용 한도'),html+'<p>'+policyLinks()+'</p>');
+  showPanel('Word Lab',tr('账户与服务','Account & services','계정 및 서비스'),html+'<p>'+policyLinks()+'</p>');
 }
 function snapshotData(){
   const {feedbacks,researchNotes,...progress}=db;
@@ -1828,14 +1921,10 @@ async function cryptBackup(pass,data){
   return btoa(bin);
 }
 async function accountAction(action,button){
-  const note=$('account-note'),email=$('account-email')?.value.trim(),code=$('login-code')?.value,pass=$('passphrase')?.value;
+  const note=$('account-note'),pass=$('passphrase')?.value;
   button.disabled=true;note.textContent='…';
   try{
     let payload={};
-    if(action==='code'||action==='login'){
-      if(!$('account-email').reportValidity()||!email)throw Error('email');
-      payload={email,code};
-    }
     if(action==='checkout'){
       if(!$('pay-consent').checked){note.textContent=tr('请先阅读条款并确认。','Please review and accept the terms.','먼저 약관을 확인해 주세요.');return}
       payload.accepted=true;track('checkout');
@@ -1851,7 +1940,7 @@ async function accountAction(action,button){
       if(new URL(data.url).origin!=='https://checkout.stripe.com')throw Error();
       location.assign(data.url);return;
     }
-    if(action==='code'){note.textContent=tr('请查收验证码。','Check your inbox.','이메일을 확인해 주세요.');return}
+    if(action==='logout'){location.reload();return}
     await refreshService();proReasonMsg='';renderProModal();
   }catch(e){
     note.textContent=e.status===429?tr('操作过于频繁，请稍后再试。','Please try again later.','잠시 후 다시 시도해 주세요.'):e.status===409?tr('状态已变化，请刷新后再试。','Refresh to check for changes.','새로고침해 주세요.'):e.status===413?tr('备份超过大小限制。','Backup exceeds size limit.','백업이 너무 큽니다.'):tr('操作未完成，请检查输入、网络或服务配置。','Could not finish. Check your input and connection.','입력 내용과 네트워크를 확인해 주세요.');
@@ -1865,13 +1954,14 @@ function weekReport(){
   const chart=counts.map((v,i)=>`<div><b>${v}</b><span style="height:${Math.round(82*v/Math.max(...counts,1))}px"></span><small>${days[i].slice(5)}</small></div>`).join('');
   showPanel(tr('近 7 天学习记录','Last 7 days','최근 7일'),tr('每天测试的不同单词数','Distinct words by day','일별 테스트 단어 수'),`<div id="week">${chart}</div>
     <p>${tr('累计去重','Distinct words','총 단어 수')} · ${terms.size}　${tr('答错或不确定','Missed or unsure','오답 또는 확신 없음')} · ${missed.size}</p>
+    <p>${tr('跨日复测通过（词义、听写和语境均通过）','Rechecked across days in all three skills','다른 날 세 영역 모두 재시험 통과')} · ${checkedWords(days)}</p>
     <p>${[...missed].slice(0,50).map(esc).join(' · ')}</p>`);
 }
 
 
 
 let db;
-try{db=JSON.parse(localStorage.getItem(KEY))||{attempts:{},errors:{},history:[]}}catch(e){db={attempts:{},errors:{},history:[]}}
+try{db=JSON.parse(studyStore.getItem(KEY))||{attempts:{},errors:{},history:[]}}catch(e){db={attempts:{},errors:{},history:[]}}
 db.attempts??={};db.errors??={};db.history??=[];
 db.studySeconds=Math.max(0,Number(db.studySeconds)||0);
 db.dailySeconds=db.dailySeconds&&typeof db.dailySeconds==='object'?db.dailySeconds:{};
@@ -1880,7 +1970,7 @@ db.srs=db.srs&&typeof db.srs==='object'?db.srs:{};
 db.feedbacks=Array.isArray(db.feedbacks)?db.feedbacks:[];
 db.researchNotes=Array.isArray(db.researchNotes)?db.researchNotes:[];
 db.conciergeDismissed=db.conciergeDismissed&&typeof db.conciergeDismissed==='object'?db.conciergeDismissed:{};
-if(db.blindBox||db.unlockedScenes){delete db.blindBox;delete db.unlockedScenes;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+if(db.blindBox||db.unlockedScenes){delete db.blindBox;delete db.unlockedScenes;try{studyStore.setItem(KEY,JSON.stringify(db))}catch(e){}}
 let customLibsState={activeId:null,libs:[]};
 const DOMAIN_CLUSTERS={
   medical:['symptom','diagnosis','therapy','clinical','patient','surgery','vaccine','chronic','allergy','prescription','dosage','prognosis','anatomy','cardiac','immune','infection','pathology','rehab','pediatric','pharmacy','clinic','diagnosis','syndrome','tablet'],
@@ -2028,12 +2118,12 @@ function renderConciergeCard(inFinish=false){
 }
 
 
-function dailyFreeLimit(){return FREE_DAILY_LIMIT}
+
 function todayNewUsedWords(){
   const arr=db.dailyTestedWords?.[today()];
   return new Set(Array.isArray(arr)?arr:[]);
 }
-function freeRemainingQuota(){return Math.max(0,dailyFreeLimit()-todayNewUsedWords().size)}
+
 function recordTestedWord(w){
   const d=today();
   db.dailyTestedWords[d]??=[];
@@ -2056,7 +2146,7 @@ function flushStudyClock(){
     const d=today();
     db.studySeconds=(Number(db.studySeconds)||0)+elapsed;
     db.dailySeconds[d]=(Number(db.dailySeconds[d])||0)+elapsed;
-    try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
+    try{studyStore.setItem(KEY,JSON.stringify(db))}catch(e){}
     stats();
   }
 }
@@ -2087,7 +2177,7 @@ function repairHistoricalTF(){
     }
     fixed++;
   }
-  if(fixed){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+  if(fixed){try{studyStore.setItem(KEY,JSON.stringify(db))}catch(e){}}
   return fixed;
 }
 const repairedTF=repairHistoricalTF();
@@ -2274,7 +2364,7 @@ function explainError(q,given,correct){
     return lang==='zh'?`这道判断题的关键是词组在句中的实际含义，请对照 “${q.w}” 的解析与整句译文。`:`${loc.ansCorrectLbl} ${correct}`;
   }
   const x=WORDS.find(z=>z.w===q.w);
-  if(stage===1||stage===4||q.label===loc.qLabelMeaning||q.label?.includes('第一轮')){
+  if(stage===1||q.skill==='meaning'||q.label===loc.qLabelMeaning||q.label?.includes('第一轮')){
     const m=(lang==='zh'&&q.rare)?RARE_SENSES[q.w].meaning:wordMeaning(x,lang);
     return loc.detailChoiceErr(given,q.w,m)+(lang==='zh'&&q.rare?' '+RARE_SENSES[q.w].note:'');
   }
@@ -2285,6 +2375,7 @@ function answerDetails(q,ok,given,correct){
   const loc=L(),lang=currentLang();
   let x=WORDS.find(z=>z.w===q.w)||BUILTIN_IELTS_DICT[q.w]||{w:q.w,zh:'',syn:''},parts=[];
   const meaning=(lang==='zh'&&q.rare)?RARE_SENSES[q.w].meaning:wordMeaning(x,lang);
+  if(q.silent)return '<p>'+esc(q.q.replace('___',q.a))+'</p>'+(lang==='zh'?'<p>'+esc(q.ex)+'</p>':'');
   const willTestContextNext=activeQueue.some((st,qi)=>qi>activeQueuePos&&st.stage===3);
   if(q.type==='spell'){
     parts.push(`<p><b>${esc(loc.detailSpellDef)}</b></p>${wordLine(q.w,WORD_POS[q.w]||x.pos,meaning)}`);
@@ -2294,7 +2385,7 @@ function answerDetails(q,ok,given,correct){
       parts.push(`<p><b>${esc(loc.detailEx)}</b>${esc(x.example)}${exMean?' ('+esc(exMean)+')':''}</p>`);
     }
     parts.push(`<p style="margin-bottom:4px"><b>${esc(loc.detailSyn)}</b></p>${synonymDetails(x)}`);
-  }else if(stage===1||stage===4||q.label===loc.qLabelMeaning||q.label?.includes('第一轮')){
+  }else if(stage===1||q.skill==='meaning'||q.label===loc.qLabelMeaning||q.label?.includes('第一轮')){
     if(lang==='zh'&&q.rare){
       parts.push(`<p><b>常见搭配：</b>${esc(RARE_SENSES[q.w].usage)}</p>`);
       parts.push(`<p><b>熟词僻义说明：</b>${esc(RARE_SENSES[q.w].note)}</p>`);
@@ -2339,7 +2430,7 @@ function answerDetails(q,ok,given,correct){
 
 function save(){
   let saved=true;
-  try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){saved=false;showHomeNotice('本地存储空间已满，建议及时导出 JSON 备份。',true)}
+  try{studyStore.setItem(KEY,JSON.stringify(db))}catch(e){saved=false;showHomeNotice('本地存储空间已满，建议及时导出 JSON 备份。',true)}
   stats();
   return saved;
 }
@@ -2360,7 +2451,7 @@ function saveSettings(next){
     studyOrder:['asc','desc','shuffle'].includes(next.studyOrder)?next.studyOrder:(settings.studyOrder||'asc'),
   };
   activePracticePage=0;
-  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))}catch(e){}
+  try{studyStore.setItem(SETTINGS_KEY,JSON.stringify(settings))}catch(e){}
   updateHeaderMeta();
 }
 function renderLangSwitcher(){
@@ -2488,7 +2579,7 @@ function updateHeaderMeta(){
   const badge=$('plan-badge');
   if(badge){
     if(isPro()){badge.className='plan-pill-btn pro';badge.textContent=loc.planProBadge}
-    else{badge.className='plan-pill-btn';badge.textContent=loc.planFreeBadge(freeRemainingQuota(),dailyFreeLimit())}
+    else{badge.className='plan-pill-btn';badge.textContent=tr('基础免费','Free','무료')}
   }
   updateAuthButton();
 }
@@ -3105,6 +3196,26 @@ async function extractZipEntryText(buf,targetName){
   }
   throw Error('DOCX_XML_MISSING');
 }
+// Read text in column A of the first standard worksheet. Never evaluate formulas.
+async function readWordSheet(buf){
+  const xml=async name=>{
+    const source=await extractZipEntryText(buf,'xl/'+name+'.xml');
+    const doc=new DOMParser().parseFromString(source,'application/xml');
+    if(doc.querySelector('parsererror'))throw Error('Invalid XLSX');
+    return doc;
+  };
+  const strings=[];
+  try{for(const si of (await xml('sharedStrings')).querySelectorAll('si'))strings.push(si.textContent)}
+  catch(e){if(e.message!=='DOCX_XML_MISSING')throw e}
+  const rows=[];
+  for(const c of (await xml('worksheets/sheet1')).querySelectorAll('c')){
+    if(!/^A\d+$/.test(c.getAttribute('r'))||c.querySelector('f'))continue;
+    const v=c.querySelector('v')?.textContent;
+    rows.push(c.getAttribute('t')==='s'?strings[Number(v)]:c.querySelector('is')?.textContent||v);
+  }
+  return rows.join('\n');
+}
+
 function extractDocxParagraphText(pEl){
   let out='';
   const walk=node=>{
@@ -3608,11 +3719,11 @@ function shuffleCopy(arr){
   return a;
 }
 function saveCustomLibs(){
-  try{localStorage.setItem(CUSTOM_LIBS_KEY,JSON.stringify(customLibsState))}catch(e){}
+  try{studyStore.setItem(CUSTOM_LIBS_KEY,JSON.stringify(customLibsState))}catch(e){}
 }
 function loadCustomLibs(){
   try{
-    const raw=JSON.parse(localStorage.getItem(CUSTOM_LIBS_KEY)||'null');
+    const raw=JSON.parse(studyStore.getItem(CUSTOM_LIBS_KEY)||'null');
     if(!raw||!Array.isArray(raw.libs)){customLibsState={activeId:null,libs:[]};return}
     const libs=raw.libs.filter(l=>l&&typeof l.id==='string'&&Array.isArray(l.words)&&l.words.length).map(l=>{
       const words=[...new Set(l.words.map(w=>String(w||'').trim().toLowerCase()).filter(Boolean))];
@@ -3679,12 +3790,12 @@ function updateStartBtnLabel(){
   const loc=L(),lang=currentLang(),ex=currentExam(),d=examDisplay(ex.id);
   const parsed=parseShotText(shotEl('shot-text')?.value||'');
   const useEditor=parsed.length>0;
-  const cnt=applyFreeQuota(useEditor?parsed:builtinBatch()).items.length;
-  if(!cnt&&btn&&fastBtn){
-    btn.textContent=tr('查看今日额度','Daily limits','오늘의 한도');
-    fastBtn.textContent=tr('查看今日额度','Daily limits','오늘의 한도');
-    return;
-  }
+  const cnt=(useEditor?parsed:builtinBatch()).length;
+
+
+
+
+
   const fullMins=estimateBatchMinutes(cnt,true,true,true);
   const fastMins=estimateBatchMinutes(cnt,false,false,false);
   if(viewBtn){
@@ -3748,9 +3859,6 @@ function upsertCustomLib(rawName,words,mergeExisting=false,silent=false){
     saveCustomLibs();
     return existing;
   }
-  if(customLibsState.libs.length>=20){
-    throw Error(lang==='zh'?'最多保存 20 份自定义词库，请先点标签右侧 × 删除不需要的词库。':(lang==='ko'?'사용자 단어장은 최대 20개까지 저장됩니다. 먼저 필요 없는 항목을 삭제해 주세요.':'Maximum 20 saved lists reached. Remove an old tab first.'));
-  }
   const lib={
     id:'lib_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
     name:cleanName,
@@ -3797,7 +3905,7 @@ function renderCustomLibShelf(){
     const doneCnt=ordered.filter(w=>doneSet.has(w)).length;
     const rem=Math.max(0,ordered.length-doneCnt);
     const days=rem?Math.ceil(rem/dailyVal):0;
-    const perMins=rem?estimateBatchMinutes(applyFreeQuota(getLibTodaySlice(activeLib)).items.length,true,true,true):0;
+    const perMins=rem?estimateBatchMinutes(getLibTodaySlice(activeLib).length,true,true,true):0;
     progHtml=rem
       ?(lang==='zh'?`<span class="muted" style="font-size:12px">剩 ${rem} 词 · 约 ${days} 天 · 每次约 ${perMins} 分钟</span>`:(lang==='ko'?`<span class="muted" style="font-size:12px">${rem}단어 남음 · 약 ${days}일 · 1회 약 ${perMins}분</span>`:`<span class="muted" style="font-size:12px">${rem} left · ~${days}d · ~${perMins} min/day</span>`))
       :(lang==='zh'?`<span class="good" style="font-size:12px;font-weight:600">✓ 已练完</span> <button type="button" class="btn-sm" onclick="resetCustomLibProgress('${esc(activeLib.id)}')">重置进度</button>`:(lang==='ko'?`<span class="good" style="font-size:12px;font-weight:600">✓ 완료</span> <button type="button" class="btn-sm" onclick="resetCustomLibProgress('${esc(activeLib.id)}')">초기화</button>`:`<span class="good" style="font-size:12px;font-weight:600">✓ Done</span> <button type="button" class="btn-sm" onclick="resetCustomLibProgress('${esc(activeLib.id)}')">Reset</button>`));
@@ -3805,14 +3913,14 @@ function renderCustomLibShelf(){
     const parsed=parseShotText(shotEl('shot-text')?.value||'');
     if(parsed.length){
       const srcCnt=editorSourceWords?.length||parsed.length;
-      const testCnt=applyFreeQuota(parsed).items.length;
+      const testCnt=parsed.length;
       const perMins=estimateBatchMinutes(testCnt,true,true,true);
       progHtml=srcCnt>testCnt
         ?(lang==='zh'?`<span class="muted" style="font-size:12px">本批共 ${srcCnt} 词 · 本次测 ${testCnt} 词 · 约 ${perMins} 分钟</span>`:(lang==='ko'?`<span class="muted" style="font-size:12px">전체 ${srcCnt}단어 · 오늘 ${testCnt}단어 · 약 ${perMins}분</span>`:`<span class="muted" style="font-size:12px">${srcCnt} total · ${testCnt} today · ~${perMins} min</span>`))
         :(lang==='zh'?`<span class="muted" style="font-size:12px">本次测 ${testCnt} 词 · 约 ${perMins} 分钟</span>`:(lang==='ko'?`<span class="muted" style="font-size:12px">오늘 ${testCnt}단어 · 약 ${perMins}분</span>`:`<span class="muted" style="font-size:12px">${testCnt} today · ~${perMins} min</span>`));
     }else{
       const ex=currentExam();
-      const testCnt=applyFreeQuota(builtinBatch()).items.length;
+      const testCnt=builtinBatch().length;
       const perMins=estimateBatchMinutes(testCnt,true,true,true);
       progHtml=lang==='zh'
         ?`<span class="muted" style="font-size:12px">内置词库 ${ex.words.length} 词 · 本次测 ${testCnt} 词 · 约 ${perMins} 分钟</span>`
@@ -3961,7 +4069,8 @@ async function handleDocFiles(fileList){
         rawText=pdfRes.text;
       }else{
         const buf=await file.arrayBuffer();
-        if(['txt','md','csv','tsv'].includes(ext)||/^text\//i.test(file.type)){
+        if(ext==='xlsx')rawText=await readWordSheet(buf);
+        else if(['txt','md','csv','tsv'].includes(ext)||/^text\//i.test(file.type)){
           rawText=decodeTextBuffer(buf);
         }else if(ext==='docx'||file.type==='application/vnd.openxmlformats-officedocument.wordprocessingml.document'){
           rawText=await extractDocxText(buf);
@@ -4061,7 +4170,7 @@ async function readShots(){
 }
 
 try{
-  const stored=JSON.parse(localStorage.getItem(SHOT_KEY)||'null');
+  const stored=JSON.parse(studyStore.getItem(SHOT_KEY)||'null');
   for(const item of stored?.words||[]){
     if(item&&typeof item.w==='string'&&typeof item.zh==='string'&&!WORDS.some(x=>x.w===item.w)){
       WORDS.push(item);
@@ -4085,7 +4194,7 @@ async function translateDefinition(text,targetLang=currentLang()){
   if(targetLang==='en')return text;
   const tl=targetLang==='ko'?'ko':'zh-CN';
   const cacheKey=`liz_${targetLang}_definition_v1_`+text;
-  try{const cached=localStorage.getItem(cacheKey);if(cached&&hasTargetLangText(cached,targetLang))return cached}catch(e){}
+  try{const cached=studyStore.getItem(cacheKey);if(cached&&hasTargetLangText(cached,targetLang))return cached}catch(e){}
   if(!onlineWords)throw Error('offline');
   const pKey=tl+':'+text;
   if(translationPending.has(pKey))return translationPending.get(pKey);
@@ -4096,14 +4205,14 @@ async function translateDefinition(text,targetLang=currentLang()){
       if(!response.ok)throw Error('translation unavailable');
       const data=await response.json(),res=Array.isArray(data[0])?data[0].map(s=>s?.[0]||'').join(''):'';
       if(!hasTargetLangText(res,targetLang))throw Error('invalid translation');
-      try{localStorage.setItem(cacheKey,res)}catch(e){}
+      try{studyStore.setItem(cacheKey,res)}catch(e){}
       return res;
     }catch(e){
       if(new TextEncoder().encode(text).length>500)throw Error('translation unavailable');
       const response=await fetch(`https://api.mymemory.translated.net/get?langpair=en%7C${tl}&q=`+encodeURIComponent(text),{signal:controller.signal});
       const data=await response.json(),res=data.responseData?.translatedText||'';
       if(!response.ok||Number(data.responseStatus)!==200||!hasTargetLangText(res,targetLang))throw Error('translation unavailable');
-      try{localStorage.setItem(cacheKey,res)}catch(e){}
+      try{studyStore.setItem(cacheKey,res)}catch(e){}
       return res;
     }finally{clearTimeout(timer)}
   })();
@@ -4254,7 +4363,7 @@ function effectiveReviewCap(){
 function selectOldReview(newWords=[]){
   const cap=effectiveReviewCap();
   const exclude=new Set(newWords),todayStr=today();
-  const known=w=>!exclude.has(w)&&WORDS.some(x=>x.w===w);
+  const known=w=>!exclude.has(w)&&(WORDS.some(x=>x.w===w)||Object.hasOwn(forms,w));
   const dueErrors=Object.values(db.errors)
     .filter(e=>known(e.word)&&((e.pending||0)>0||!e.next||e.next<=todayStr))
     .sort((a,b)=>((b.misses||0)-(a.misses||0))||String(a.next||'').localeCompare(String(b.next||'')));
@@ -4270,6 +4379,10 @@ function selectOldReview(newWords=[]){
     srsPool.push({w,lvl:rec?.lvl??0,next:rec?.next||todayStr});
   }
   srsPool.sort((a,b)=>(a.lvl-b.lvl)||a.next.localeCompare(b.next));
+  for(const [w,m] of Object.entries(db.skills||{})){
+    if(!known(w)||db.errors[w]||srsPool.some(x=>x.w===w))continue;
+    if(Object.values(m).some(r=>r.left)&&db.srs[w]?.next<=todayStr)srsPool.push({w});
+  }
   const combined=[];
   const errLimit=Math.ceil(cap*0.7);
   for(const e of dueErrors){
@@ -4287,22 +4400,22 @@ function selectOldReview(newWords=[]){
   return combined;
 }
 
-function applyFreeQuota(items){
-  if(isPro())return {items,limited:false,blocked:false};
-  const used=todayNewUsedWords(),rem=freeRemainingQuota();
-  const already=[],fresh=[];
-  for(const it of items){
-    const w=typeof it==='string'?it:it.w;
-    if(used.has(w))already.push(it);
-    else fresh.push(it);
-  }
-  if(!already.length&&rem===0){
-    return {items:[],limited:true,blocked:true};
-  }
-  const allowedFresh=fresh.slice(0,rem);
-  const finalItems=already.concat(allowedFresh);
-  return {items:finalItems,limited:finalItems.length<items.length,blocked:false,rem};
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 function builtinBatch(next=false){
   const used=todayNewUsedWords(),bank=applyOrderToList(currentExam().words,settings.studyOrder);
@@ -4324,25 +4437,26 @@ function startUnifiedTest(mode='full',next=false){
   const ex=currentExam(),loc=L();
   activeCustomLibSessionId=null;screenshotBatch=null;activePracticePage=0;sessionPool=null;
   const bank=builtinBatch(next);
-  if(!isPro()){
-    const quota=applyFreeQuota(bank);
-    if(quota.blocked){
-      openProModal(loc.quotaExhaustedMsg);
-      return;
-    }
-    sessionPool=quota.items;
-    if(quota.limited)showHomeNotice(loc.quotaSliced(freeRemainingQuota(),dailyFreeLimit(),quota.items.length));
-  }else{
-    sessionPool=bank;
-  }
+  sessionPool=bank;
+
+
+
+
+
+
+
+
+
+
   const queue=[{stage:1,set:1,name:loc.rounds.r1}];
   if(m==='full'){
     queue.push({stage:2,set:practiceSet,name:loc.rounds.r2(accentLabelFor())});
     queue.push({stage:3,set:practiceSet,name:loc.rounds.r3});
     if(screenshotBatch?oldReviewSnapshot.length:selectOldReview(sessionPool.map(x=>x.w)).length)queue.push({stage:4,set:practiceSet,name:loc.rounds.r4});
   }
+    if(m==='full'&&$('blind-first').checked)[queue[0],queue[1]]=[queue[1],queue[0]];
   activeQueue=queue;activeQueuePos=0;
-  build(1,true);
+  build(queue[0].stage,true);
 }
 async function generateShotQuiz(explicitLibId=null,mode='full'){
   if(batchGenerating)return;
@@ -4350,15 +4464,15 @@ async function generateShotQuiz(explicitLibId=null,mode='full'){
   const words=parseShotText(shotEl('shot-text').value);
   if(!words.length){shotStatus(loc.ocrNoShot);return}
   if(words.length>200){shotStatus(lang==='zh'?'每批最多同时测 200 词；大词库请通过上方「每日词数」分天切片练习。':(lang==='ko'?'한 번에 최대 200단어까지 테스트할 수 있습니다.':'Up to 200 words per batch.'));return}
-  let queryWords=words,preQuota=null;
-  if(!isPro()){
-    preQuota=applyFreeQuota(words);
-    if(preQuota.blocked){
-      openProModal(loc.quotaExhaustedStandalone);
-      return;
-    }
-    if(preQuota.limited)queryWords=preQuota.items;
-  }
+  const queryWords=words;
+
+
+
+
+
+
+
+
   activeCustomLibCompleted=false;
   batchGenerating=true;
   if(shotEl('batch-generate'))shotEl('batch-generate').disabled=true;
@@ -4398,9 +4512,9 @@ async function generateShotQuiz(explicitLibId=null,mode='full'){
       if(item.pos)WORD_POS[item.w]=item.pos;
       if(item.phonetic)IPA_ALL[item.w]=item.phonetic;
     }
-    try{save();localStorage.setItem(SHOT_KEY,JSON.stringify({words:validRecords,date:today()}))}catch(e){}
+    try{save();studyStore.setItem(SHOT_KEY,JSON.stringify({words:validRecords,date:today()}))}catch(e){}
     shotEl('shot-quiz').innerHTML='';
-    const quota=preQuota?{...preQuota,items:validRecords}:applyFreeQuota(validRecords);
+
     sessionPool=validRecords;
     const queue=[{stage:1,set:1,name:loc.rounds.r1}];
     if(m==='full'){
@@ -4408,12 +4522,13 @@ async function generateShotQuiz(explicitLibId=null,mode='full'){
       queue.push({stage:3,set:practiceSet,name:loc.rounds.r3});
       if(screenshotBatch?oldReviewSnapshot.length:selectOldReview(sessionPool.map(x=>x.w)).length)queue.push({stage:4,set:practiceSet,name:loc.rounds.r4});
     }
+    if(m==='full'&&$('blind-first').checked)[queue[0],queue[1]]=[queue[1],queue[0]];
     activeQueue=queue;activeQueuePos=0;
-    home();build(1,true);
-    if(failed.length||quota.limited){
+    home();build(queue[0].stage,true);
+    if(failed.length){
       const parts=[];
       if(failed.length)parts.push(`Skipped (${failed.length}): ${failed.join(', ')}`);
-      if(quota.limited)parts.push(loc.quotaSliced(freeRemainingQuota(),dailyFreeLimit(),quota.items.length));
+
       shotStatus(parts.join(' · '));
     }else{
       shotStatus(lang==='zh'?(m==='fast'?`已开启快速自测：共 ${validRecords.length} 词（仅词义识记）。`:`已开启全流程测试：共 ${validRecords.length} 词。`):loc.ocrSwitched(examDisplay().name,validRecords.length));
@@ -4427,7 +4542,7 @@ async function generateShotQuiz(explicitLibId=null,mode='full'){
 
 async function resumeShotQuiz(){
   try{
-    const saved=JSON.parse(localStorage.getItem(SHOT_KEY)||'null');
+    const saved=JSON.parse(studyStore.getItem(SHOT_KEY)||'null');
     if(!Array.isArray(saved?.words)||!saved.words.length)throw Error();
     shotTextSourceLibId=null;activeCustomLibSessionId=null;
     updateStartBtnLabel();
@@ -4890,6 +5005,7 @@ function exerciseContext(item,index){
 function opts(q){
   const loc=L();
   if(q.type==='spell'){
+    if(q.silent)return '<input id="spell" aria-label="Answer" autocomplete="off" autocapitalize="none" spellcheck="false">';
     const curAcc=effectiveAccent();
     const wEnc=encodeURIComponent(q.w).replaceAll("'","%27");
     return `<div class="spell-accent-row"><button type="button" class="spell-accent-btn${curAcc==='en-GB'?' active':''}" data-accent="en-GB" aria-pressed="${curAcc==='en-GB'}" onclick="playSpellAccent(decodeURIComponent('${wEnc}'),'en-GB')">${esc(loc.qSpellBtn(accentLabelFor('en-GB')))}</button><button type="button" class="spell-accent-btn${curAcc==='en-US'?' active':''}" data-accent="en-US" aria-pressed="${curAcc==='en-US'}" onclick="playSpellAccent(decodeURIComponent('${wEnc}'),'en-US')">${esc(loc.qSpellBtn(accentLabelFor('en-US')))}</button></div><p class="muted">${esc(loc.qSpellNote)}</p><input type="text" id="spell" autocomplete="off" spellcheck="false" placeholder="${esc(loc.qSpellPh)}">`;
@@ -4950,18 +5066,18 @@ function goHome(){
 function launchStandalone(s){
   activeQueue=[];activeQueuePos=-1;sessionPool=null;
   const loc=L();
-  if([1,2,3].includes(s)&&!isPro()){
-    const base=(s===2&&!screenshotBatch&&currentExam().id==='ielts'&&settings.dailyNewTarget===50)?currentExam().listen:practicePage();
-    const quota=applyFreeQuota(base);
-    if(quota.blocked){
-      openProModal(loc.quotaExhaustedStandalone);
-      return;
-    }
-    if(quota.limited){
-      sessionPool=quota.items;
-      showHomeNotice(loc.quotaSliced(freeRemainingQuota(),dailyFreeLimit(),quota.items.length));
-    }
-  }
+
+
+
+
+
+
+
+
+
+
+
+
   build(s,true);
 }
 
@@ -4972,7 +5088,7 @@ const diagnosticText={
     labels:['词义','听写','语境','词性'],partial:'— 表示未测。词性题不计入语境。',quick:'目前仅测了词义。继续听写和语境测试，看看哪些词认得却用不准。',
     types:{both:'假熟词 · 听写和语境都需练习',spell:'假熟词 · 听写待加强',use:'假熟词 · 语境待加强',meaning:'先复习词义',unsure:'答题时不确定，建议复测',pass:'三项通过，建议隔日复测',partial:'已测项通过，尚未测全',other:'其他待复习词'},
     continue:'继续测听写和语境',review:'本轮待复习',none:'本轮没有错题或不确定项。',count:'疑似假熟词',pending:'待复测',passed:'三项通过',
-    local:'反馈仅保存在此浏览器。请复制后发给邀请你试用的人。',save:'保存到本机',sent:'反馈已发送。',fail:'未发送，请复制后手动分享。',storage:'无法保存，请先复制内容。'
+    local:'反馈仅保存在当前页面或登录账号的本机记录中。请复制后发给邀请你试用的人。',save:'保存到本机',sent:'反馈已发送。',fail:'未发送，请复制后手动分享。',storage:'无法保存，请先复制内容。'
   },
   en:{
     unsure:'Not sure · review later',title:'New words this session',unit:'words',round:'Round score',pos:'Part of speech',
@@ -4991,6 +5107,68 @@ const diagnosticText={
 };
 const diagnosticCopy=()=>diagnosticText[currentLang()]||diagnosticText.zh;
 const evidence=new Map();
+const forms={
+ tickets:['ticket','复数','I bought two ___ for the concert.','Both ___ were sold online.'],
+ lectures:['lecture','复数','Three ___ have been cancelled.','She attended two ___ on Friday.'],
+ colleagues:['colleague','复数','I met several ___ at the station.','Two of my ___ joined the call.'],
+ booked:['book','过去式','Yesterday we ___ a room.','She ___ a seat last night.'],
+ arrived:['arrive','过去式','The train ___ late yesterday.','We ___ at noon last Sunday.'],
+ issued:['issue','过去式','They ___ a warning yesterday.','Last year the bank ___ new cards.'],
+ works:['work','第三人称单数','She ___ here every Tuesday.','He ___ at the library on Fridays.'],
+ teaches:['teach','第三人称单数','My aunt ___ English every day.','He ___ at a local school.'],
+ goes:['go','第三人称单数','She ___ swimming every Saturday.','He ___ to school by bus.']
+};
+function formQuestion(w){
+ const [base,kind,...examples]=forms[w],n=db.attempts[w]||0;
+ return {w,a:w,type:'spell',skill:'form',silent:true,label:tr('词形填空','Word forms','단어 형태'),q:examples[n%2]+' ('+base+')',ex:kind};
+}
+function formPractice(){
+ goHome();stage=8;idx=0;results=[];roundDetails=[];evidence.clear();roundStartTime=Date.now();
+ quiz=shuffleCopy(Object.keys(forms)).map(formQuestion);render();
+}
+function skillOf(q){
+ return q.skill||(q.type==='spell'?'audio':q.rare?'rare':q.posOnly?'pos':stage===3||stage===6?'context':'meaning');
+}
+function reviewQuestions(w){
+ const item=WORDS.find(x=>x.w===w)||BUILTIN_IELTS_DICT[w];
+ const states=db.skills?.[w]||{};
+ const pending=Object.keys(states).filter(k=>states[k].left>0);
+ const previous=Object.keys(states).length?[]:db.history.filter(h=>h.word===w&&(!h.ok||h.unsure));
+ const legacy=[...new Set(previous.map(h=>h.skill||({1:'meaning',2:'audio',3:'context',5:'rare',6:'context'})[h.stage]).filter(Boolean))];
+ const skills=pending.length?pending:Object.keys(states).length?Object.keys(states):legacy.length?legacy:['meaning'];
+ return skills.map(skill=>{
+   if(skill==='form'&&Object.hasOwn(forms,w))return formQuestion(w);
+   if(skill==='audio')return {w,a:w,type:'spell',skill,q:tr('听音拼写','Type what you hear','듣고 쓰세요'),label:L().qLabelReviewBase};
+   if(!item)return null;
+   if(skill==='context'||skill==='pos'){
+     const q=exerciseContext(item,db.attempts[w]||0);
+     return {...q,skill:q.posOnly?'pos':'context'};
+   }
+   const q=makeMeaning(w,skill==='rare'?0:1);
+   return {...q,skill:q.rare?'rare':'meaning'};
+ }).filter(Boolean);
+}
+// A confirmed answer on a later date counts only for the skill actually tested.
+function gradeSkill(w,skill,ok,unsure){
+ db.skills??={};
+ const map=db.skills[w]??={};
+ const r=map[skill]??={left:0};
+ const date=today();
+ if(!ok||unsure){
+   r.left=unsure&&ok?Math.max(1,r.left):Math.max(1,settings.retestRequired);
+   delete r.verified;r.last=date;
+ }else if(!r.last)r.last=date;
+ else if(r.last<date){
+   r.left=Math.max(0,r.left-1);r.last=date;
+   if(!r.left)r.verified=date;
+ }
+ return Math.max(0,...Object.values(map).map(v=>v.left));
+}
+function checkedWords(days){
+ return Object.entries(db.skills||{}).filter(([,m])=>!Object.values(m).some(r=>r.left)&&
+ ['meaning','audio','context'].every(k=>m[k]?.verified)&&days.includes(['meaning','audio','context'].map(k=>m[k].verified).sort().at(-1))).length;
+}
+
 function recordSkill(word,skill,ok,unsure){
   const record=evidence.get(word)||{scores:[],unsure:false};
   record.scores[skill]=record.scores[skill]!==false && ok;
@@ -5049,12 +5227,12 @@ function retryGaps(){
   const items=sessionPool?.filter(x=>needs.has(x.w));
   if(!items?.length)return;
   sessionPool=shuffleCopy(items);activeQueuePos=0;activeQueue=activeQueue.slice(0,3);
-  build(1,true);
+  build(activeQueue[0].stage,true);
 }
 function repeatBatch(){
   if(!sessionPool||!activeQueue.length)return;
   sessionPool=shuffleCopy(sessionPool);activeQueuePos=0;
-  build(1,true);
+  build(activeQueue[0].stage,true);
 }
 function extendQuickTest(){
   if(stage!==1||activeQueue.length!==1)return;
@@ -5079,17 +5257,17 @@ function build(s,keepQueue=false){
   }
   roundDistractorUsage=new Map();
   if(!keepQueue||activeQueuePos<=0)evidence.clear();
-  if(s===1){track('start');if(screenshotBatch)track('import')}
+  if((activeQueuePos===0||!activeQueue.length)&&s<=3){track('start');if(screenshotBatch)track('import')}
   stage=s;idx=0;results=[];roundDetails=[];roundStartTime=Date.now();
   const ex=currentExam(),d=examDisplay(ex.id),loc=L();
   if(s===1){quiz=meaningItems().map((x,i)=>makeSetMeaning(x,i))}
   else if(s===2){
     let list=dictationItems();
-    if(!isPro()&&!sessionPool){
-      const q=applyFreeQuota(list);
-      if(q.blocked){openProModal(loc.quotaExhaustedMsg);return}
-      list=q.items;
-    }
+
+
+
+
+
     const dictLabel=loc.qLabelDictationCustom+' · '+list.length;
     quiz=list.map(w=>({w,type:'spell',q:currentLang()==='zh'?'听发音拼写英文单词（按 Enter 提交，再按 Enter 下一题）':(currentLang()==='ko'?'발음을 듣고 영단어 철자를 입력하세요 (Enter 제출)':'Type the word you hear (press Enter to check)'),a:w,ex:`${w}`,label:dictLabel}));
   }
@@ -5102,7 +5280,7 @@ function build(s,keepQueue=false){
       $('main').innerHTML=`<section class="panel"><div class="between"><h2>${esc(loc.emptyReviewTitle)}</h2><button type="button" class="btn-sm" onclick="goHome()">${esc(loc.backHome)}</button></div><p class="muted">${esc(loc.emptyReviewMsg)}</p>${evidence.size?diagnosticReport().html:''}</section>`;
       return;
     }
-    quiz=chosenWords.map(w=>{let e=db.errors[w];return {...makeMeaning(w,e?.pending?1:0),label:e?.pending?loc.qLabelReviewVar:loc.qLabelReviewBase}});
+    quiz=chosenWords.flatMap(reviewQuestions);
   }else if(s===5){
     const list=Object.keys(RARE_SENSES);
     quiz=shuffled(list).map(w=>makeMeaning(w,0));
@@ -5117,10 +5295,10 @@ function build(s,keepQueue=false){
       goHome();return;
     }
     const modeTag=currentLang()==='zh'?(mode==='all'?'全覆盖':'高频错词'):(currentLang()==='ko'?(mode==='all'?'전체 오답':'빈출 오답'):(mode==='all'?'All Misses':'High-Freq'));
-    quiz=list.map(w=>({...makeMeaning(w,1),label:`${loc.specialClear} · ${modeTag}`}));
+    quiz=list.flatMap(reviewQuestions);
   }
   if(!quiz.length){goHome();return}
-  try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
+  try{studyStore.setItem(KEY,JSON.stringify(db))}catch(e){}
   render();
 }
 
@@ -5138,7 +5316,7 @@ function render(){
   const field=$('spell');if(q.type==='spell'&&field){field.focus();field.oninput=()=>{const w=$('quiz-inline-msg');if(w)w.classList.add('hidden')}}
   document.querySelectorAll('input[name=multi]').forEach(cb=>{cb.onchange=()=>{const w=$('quiz-inline-msg');if(w)w.classList.add('hidden')}});
   startStudyClock();
-  if(q.type==='spell'){
+  if(q.type==='spell'&&!q.silent){
     $('submit-row').insertAdjacentHTML('beforeend',`<button type="button" onclick="skipSound()">${tr('听不到，跳过','No sound? Skip','소리가 안 나요. 건너뛰기')}</button>`);
     speak(q.w);
   }
@@ -5178,14 +5356,15 @@ function submit(){
   if([1,2,3,5,6].includes(stage))recordTestedWord(w);
   if([1,2,3].includes(stage)&&activeCustomLibSessionId)markCustomLibWordDone(activeCustomLibSessionId,w);
   const unsure=Boolean($('unsure')?.checked);
-  db.history.push({word:w,date:today(),stage,question:q.q,given:submitted,correct,ok,unsure});
+  const skill=skillOf(q),left=gradeSkill(w,skill,ok,unsure);
+  db.history.push({word:w,date:today(),stage,skill,question:q.q,given:submitted,correct,ok,unsure});
   roundDetails.push({w,ok,unsure});
   if(stage>=1&&stage<=3)recordSkill(w,q.posOnly?3:stage-1,ok,unsure);
   const SRS_DAYS=[1,2,4,7,15,30];
   db.srs??={};
   // Later correct answers in the same test must not erase an earlier gap.
   const prior=evidence.get(w);
-  const needsReview=unsure||(stage<=3&&(prior?.unsure||prior?.scores.includes(false)));
+  const needsReview=left>0||unsure||(stage<=3&&(prior?.unsure||prior?.scores.includes(false)));
   if(ok&&!needsReview){
     const previous=db.srs[w];
     const nextLvl=previous?.last===today()?(previous.lvl??0):Math.min(SRS_DAYS.length-1,(previous?.lvl??-1)+1);
@@ -5201,15 +5380,15 @@ function submit(){
       if(!e.en&&(x.en||MULTILANG_MEANINGS[w]?.en))e.en=x.en||MULTILANG_MEANINGS[w]?.en;
     }
     e.misses++;e.pending=settings.retestRequired;e.passes=0;e.next=later(1);e.statusKey='key';e.status=loc.errStatusKey;
-    e.mistakes.push({date:today(),question:q.q,given:submitted,correct});
+    e.mistakes.push({date:today(),skill,question:q.q,given:submitted,correct});
   }else if(e&&!needsReview){
     e.passes=(e.passes||0)+1;
-    if(e.pending>0)e.pending--;
+    e.pending=left;
     e.next=later(e.pending?1:Math.min(30,2**Math.min(e.passes,5)));
     e.statusKey=e.pending?'retest':'ok';
     e.status=e.pending?loc.errStatusRetest:loc.errStatusOk;
   }
-  if(e)e.last=today();
+  if(e){e.last=today();e.pending=left;if(left&&ok){e.statusKey="retest";e.status=loc.errStatusRetest}}
   if(e && (e.pending||needsReview))e.next=later(1);
   if(e?.pending)db.srs[w]={lvl:0,next:later(1),last:today()};
   save();results.push(ok);locked=true;
@@ -5284,7 +5463,7 @@ function finish(){
   }
   if(evidence.size&&sessionPool&&activeQueue.length&&(stage===1&&activeQueue.length===1||stage>=3)){
     nextBtnHtml+=`<button onclick="repeatBatch()">${tr('再测本批','Repeat batch','같은 단어 다시 풀기')}</button>`;
-    if(!screenshotBatch&&(isPro()||freeRemainingQuota())&&builtinBatch(true).length){
+    if(!screenshotBatch&&builtinBatch(true).length){
       nextBtnHtml+=`<button onclick="startUnifiedTest(activeQueue.length===1?'fast':'full',true)">${tr('下一批新词','Next batch','다음 단어')}</button>`;
     }
   }
@@ -5738,8 +5917,8 @@ function exportExcel(){
   const loc=L(),d=examDisplay();
   const cols=loc.xlsxCols;
   const allErrs=Object.values(db.errors).sort((a,b)=>(b.misses||0)-(a.misses||0));
-  const limited=!isPro()&&allErrs.length>10;
-  const exportList=limited?allErrs.slice(0,10):allErrs;
+  const exportList=allErrs;
+
   const rows=exportList.map(e=>[
     e.word||'',localizedErrMeaning(e),e.syn||'',Number(e.misses||0),Number(e.passes||0),Number(e.pending||0),
     localizedErrStatus(e),e.last||'',e.next||'',
@@ -5747,9 +5926,9 @@ function exportExcel(){
   ]);
   const blob=buildXlsxBlob(loc.xlsxSheet,[cols,...rows],[18,28,24,13,13,14,14,14,14,48]);
   download(blob,loc.xlsxFile(d.short,today()),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  if(limited){
-    showHomeNotice(loc.exportLimited(allErrs.length));
-  }
+
+
+
 }
 const exportCSV=exportExcel;
 function backup(){download(JSON.stringify(snapshotData()),`Word_Lab_${today()}.json`,'application/json')}
@@ -5763,14 +5942,14 @@ function restoreData(raw){
     !Object.values(progress.errors).every(e=>dict(e)&&typeof e.word==='string'&&Array.isArray(e.mistakes))||
     Object.values(progress.dailyTestedWords||{}).some(v=>!Array.isArray(v)))throw Error('Invalid backup');
   if(!confirm(tr('将替换本机学习记录和词表，建议先导出备份。继续吗？','Replace local progress and lists? Export a backup first.','기존 기록과 단어장을 교체할까요? 먼저 백업하세요.')))return;
-  const old=localStorage.getItem(KEY),oldLists=localStorage.getItem(CUSTOM_LIBS_KEY);
+  const old=studyStore.getItem(KEY),oldLists=studyStore.getItem(CUSTOM_LIBS_KEY);
   const next={...progress,feedbacks:db.feedbacks,researchNotes:db.researchNotes};
   try{
-    localStorage.setItem(KEY,JSON.stringify(next));
-    localStorage.setItem(CUSTOM_LIBS_KEY,JSON.stringify(lists));
-    localStorage.removeItem(SHOT_KEY);
+    studyStore.setItem(KEY,JSON.stringify(next));
+    studyStore.setItem(CUSTOM_LIBS_KEY,JSON.stringify(lists));
+    studyStore.removeItem(SHOT_KEY);
   }catch(e){
-    for(const [k,v] of [[KEY,old],[CUSTOM_LIBS_KEY,oldLists]])v===null?localStorage.removeItem(k):localStorage.setItem(k,v);
+    for(const [k,v] of [[KEY,old],[CUSTOM_LIBS_KEY,oldLists]])v===null?studyStore.removeItem(k):studyStore.setItem(k,v);
     throw e;
   }
   location.reload();
@@ -5820,7 +5999,9 @@ refreshService().then(()=>{
     openProModal(isPro()?tr('会员已生效','Pro active','이용권이 활성화됐습니다.'):tr('正在等待支付确认，请稍后刷新。','Awaiting payment confirmation. Refresh later.','결제 확인 후 새로고침해 주세요.'));
   }
 });
-window.addEventListener('focus',()=>{if(sessionReady&&!$('pro-modal')?.open)refreshService()});
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+window.addEventListener('focus',()=>{if(sessionReady)refreshService()});
 </script>
+</template>
 </body>
 </html>

@@ -15,6 +15,7 @@
     "@tesseract.js-data/eng": "1.0.0",
     "pdfjs-dist": "4.10.38",
     "stripe": "23.3.0",
+    "tencentcloud-sdk-nodejs-sms": "4.1.364",
     "tesseract.js": "5.1.1"
   }
 }

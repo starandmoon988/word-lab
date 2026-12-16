@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import Stripe from 'stripe';
-import {application,features} from '../server.mjs';
+import {application,features,sendTencent} from '../server.mjs';
 
 test('no checkout with missing configuration',()=>{
   assert.equal(features({BILLING_ENABLED:'yes'}).plan,null);
@@ -11,7 +11,7 @@ test('no checkout with missing configuration',()=>{
 });
 test('account, consent, orders, backup and reversal',async t=>{
   const dir=mkdtempSync(tmpdir()+'/wordlab-'),origin='http://127.0.0.1:3000';
-  const env={PUBLIC_ORIGIN:origin,DATA_DIR:dir,APP_SECRET:'a'.repeat(48),RESEND_API_KEY:'mock',MAIL_FROM:'no-reply@example.org',
+  const env={PUBLIC_ORIGIN:origin,DATA_DIR:dir,APP_SECRET:'a'.repeat(48),SMS_URL:'https://example.org/sms',SMS_TOKEN:'mock',TRIAL_ENABLED:'yes',
     BILLING_ENABLED:'yes',PRICE_MINOR:'990',CURRENCY:'cny',STRIPE_SECRET_KEY:'sk_test_mock',STRIPE_WEBHOOK_SECRET:'whsec_fake',
     TERMS_URL:'https://example.org/terms',PRIVACY_URL:'https://example.org/privacy',SUPPORT_EMAIL:'help@example.org',METRICS_ENABLED:'yes',FEEDBACK_ENABLED:'yes'};
   let otp,order;
@@ -24,15 +24,15 @@ test('account, consent, orders, backup and reversal',async t=>{
   let cookie='';
   const post=(route,data,headers={})=>fetch(base+route,{method:'POST',body:JSON.stringify(data),headers:{'Content-Type':'application/json',origin,cookie,...headers}});
   const profile=async()=>(await fetch(base+'session',{headers:{cookie}})).json();
-  const email='tester@example.org';
+  const phone='13800000000';
   assert.equal((await profile()).signedIn,false);
-  assert.equal((await post('code',{email},{origin:'https://other.example'})).status,403);
-  assert.equal((await post('code',{email})).status,200);
-  assert.equal((await post('code',{email})).status,429);
-  assert.equal((await post('login',{email,code:'000000'})).status,401);
-  const auth=await post('login',{email,code:otp});
+  assert.equal((await post('code',{phone},{origin:'https://other.example'})).status,403);
+  assert.equal((await post('code',{phone})).status,200);
+  assert.equal((await post('code',{phone})).status,429);
+  assert.equal((await post('login',{phone,code:'000000'})).status,401);
+  const auth=await post('login',{phone,code:otp});
   cookie=auth.headers.get('set-cookie').split(';')[0];
-  assert.equal((await post('login',{email,code:otp})).status,401);
+  assert.equal((await post('login',{phone,code:otp})).status,401);
   assert.equal((await profile()).signedIn,true);
   assert.equal((await post('feedback',{message:'Good'})).status,200);
   assert.equal((await post('feedback',{message:''})).status,400);
@@ -65,4 +65,54 @@ test('account, consent, orders, backup and reversal',async t=>{
   assert.equal((await post('download',{})).status,404);
   assert.equal((await post('logout',{})).status,200);
   assert.equal((await profile()).signedIn,false);
+});
+
+test('one opt-in trial, server calendar, cross-day words and no same-day replay',async t=>{
+  const dir=mkdtempSync(tmpdir()+'/wordlab-'),origin='http://127.0.0.1:3000';
+  const day=86400000;
+  let now=Date.now(),otp,cookie='';
+  const app=application({PUBLIC_ORIGIN:origin,DATA_DIR:dir,APP_SECRET:'x'.repeat(40),SMS_URL:'https://example.org',SMS_TOKEN:'mock',TRIAL_ENABLED:'yes'},
+    {send:async(number,code)=>{assert.equal(number,'+8613800000000');otp=code},now:()=>now});
+  await new Promise(r=>app.listen(0,'127.0.0.1',r));
+  t.after(async()=>{await new Promise(r=>app.close(r));rmSync(dir,{recursive:true,force:true})});
+  const base='http://127.0.0.1:'+app.address().port;
+  const post=(route,data={})=>fetch(base+'/api/'+route,{method:'POST',body:JSON.stringify(data),headers:{'Content-Type':'application/json',origin,cookie}});
+  const html=await (await fetch(base)).text();
+  assert(!html.includes('const WORDS='));assert(html.includes('id="signin"'));
+  let bank;
+  const phone='13800000000';
+  assert.equal((await post('code',{phone:'bad'})).status,400);
+  assert.equal((await post('trial')).status,401);
+  for(let i=0;i<30;i++){
+    if(i%12===0){
+      await post('code',{phone});
+      cookie=(await post('login',{phone,code:otp})).headers.get('set-cookie').split(';')[0];
+      assert.match(await (await fetch(base,{headers:{cookie}})).text(),/data-profile="[a-f0-9]{64}"/);
+    }
+    if(!bank)bank=JSON.parse((await (await fetch(base,{headers:{cookie}})).text()).split('const WORDS=')[1].split('];')[0]+']');
+    if(i===28)assert.equal((await post('trial')).status,409);
+    const q=await (await post('check')).json();
+    const answers=q.prompts.map(p=>bank.find(x=>x.zh===p.meaning).w);
+    const body={answers:i===0?answers.map(()=>'?'):answers,d:q.d};
+    const result=await (await post('check',body)).json();
+    assert.equal(result.trial.days,Math.min(i,30));
+    if(i===0)assert.equal((await post('check',body)).status,409);
+    if(i<29)now+=day;
+  }
+  const status=await (await post('trial')).json();
+  assert.equal(status.expiry,now+7*day);
+  assert.equal((await post('trial')).status,409);
+  now+=8*day;
+  assert.equal((await post('trial')).status,409);
+});
+
+test('Tencent SMS adapter validates delivery request status without sending',async()=>{
+  const env={SMS_APP_ID:'test',SMS_TEMPLATE_ID:'demo',SMS_SIGN:'Test',SMS_INCLUDE_MINUTES:'yes'};
+  const mock={SendSms:async req=>{
+    assert.deepEqual(req.PhoneNumberSet,['+8613800000000']);
+    assert.deepEqual(req.TemplateParamSet,['123456','5']);
+    return {SendStatusSet:[{Code:'Ok'}]};
+  }};
+  await sendTencent(mock,env,'+8613800000000','123456');
+  await assert.rejects(sendTencent({SendSms:async()=>({SendStatusSet:[{Code:'Error'}]})},env,'',''));
 });

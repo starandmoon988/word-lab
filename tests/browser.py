@@ -5,10 +5,13 @@ from playwright.sync_api import sync_playwright
 from reportlab.pdfgen import canvas
 from docx import Document
 from PIL import Image, ImageDraw, ImageFont
-from openpyxl import load_workbook
+from openpyxl import load_workbook, Workbook
 
 def samples(folder):
     words=['collective','enquiry','departure','benefit','giant','issue']
+    wb=Workbook()
+    for w in words:wb.active.append([w,'ignore'])
+    wb.save(folder/'sample.xlsx')
     doc=Document()
     pdf=canvas.Canvas(str(folder/'sample.pdf'))
     img=Image.new('RGB',(760,540),'white')
@@ -36,6 +39,12 @@ def check(browser,base,folder):
     p.route('**/*',route)
     ev=p.evaluate
     p.goto(base)
+    assert not p.locator('#batch-generate').count()
+    p.fill('#phone','13800000000')
+    p.click('#send-code')
+    p.get_by_text('验证码已发送，请在 5 分钟内输入。').wait_for()
+    p.fill('#otp',(folder/'mock').read_text())
+    with p.expect_navigation():p.click('#sign-button')
     p.wait_for_function('()=>sessionReady')
     for width in [320,375,430,768,1280]:
         p.set_viewport_size({'width':width,'height':850})
@@ -85,7 +94,7 @@ def check(browser,base,folder):
         try{await cryptBackup('wrong password',data);return false}catch{}
         return (await cryptBackup(code,data)).progress.history.length===30}""")
     print('Feedback, results, next batch, downloads, encryption OK')
-    for ext in ['txt','docx','pdf','png']:
+    for ext in ['xlsx','txt','docx','pdf','png']:
         p.goto(base)
         p.wait_for_function('()=>sessionReady')
         p.evaluate("localStorage.clear()")
@@ -113,6 +122,28 @@ def check(browser,base,folder):
     assert ev('w=>evidence.get(w).scores[1]===undefined',skipped)
     p.locator('button[onclick="retryGaps()"]').click()
     assert ev('quiz.length')==(4 if skipped=='collective' else 5)
+    p.reload()
+    p.wait_for_function('()=>sessionReady')
+    assert ev('db.history.length')>0
+    p.check('#blind-first')
+    p.click('#batch-generate')
+    assert ev('stage')==2
+    ev("goHome();formPractice()")
+    assert ev("quiz.length===9 && !$('main').querySelector('.spell-accent-row')")
+    ev("$('spell').value='xxx';submit();goHome();build(7)")
+    assert ev("quiz.some(q=>q.skill==='form')")
+    ev('goHome();for(const x of WORDS.slice(0,40))db.errors[x.w]={word:x.w,mistakes:[],pending:1}')
+    with p.expect_download() as dl:ev('exportExcel()')
+    assert load_workbook(io.BytesIO(dl.value.path().read_bytes())).active.max_row==ev('Object.keys(db.errors).length+1')
+    p.click('#auth-open-btn')
+    p.get_by_text('开始今日 5 题').click()
+    p.locator('#daily-0').wait_for()
+    for i in range(5):p.fill('#daily-'+str(i),'?')
+    p.get_by_text('提交并签到').click()
+    p.get_by_text('今日已提交',exact=False).first.wait_for()
+    with p.expect_navigation():p.get_by_text('退出登录').click()
+    p.locator('#phone').wait_for()
+    assert not p.locator('#batch-generate').count()
     assert not errors,errors
     p.close()
 
@@ -120,7 +151,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     folder=Path(tmp)
     samples(folder)
     base='http://127.0.0.1:3169'
-    svc=subprocess.Popen(['node','--input-type=module','-e',"import {application} from './server.mjs'; application({PUBLIC_ORIGIN:'"+base+"',DATA_DIR:process.argv[1],FEEDBACK_ENABLED:'yes',METRICS_ENABLED:'yes',APP_SECRET:'x'.repeat(40)}).listen(3169,'127.0.0.1',()=>console.log('ready'))",tmp],stdout=subprocess.PIPE)
+    svc=subprocess.Popen(['node','--input-type=module','-e',"import {writeFileSync} from 'node:fs';import {application} from './server.mjs'; application({PUBLIC_ORIGIN:'"+base+"',DATA_DIR:process.argv[1],FEEDBACK_ENABLED:'yes',METRICS_ENABLED:'yes',APP_SECRET:'x'.repeat(40),SMS_URL:'https://example.org',SMS_TOKEN:'mock',TRIAL_ENABLED:'yes'},{send:async(_,otp)=>writeFileSync(process.argv[1]+'/mock',otp)}).listen(3169,'127.0.0.1',()=>console.log('ready'))",tmp],stdout=subprocess.PIPE)
     try:
         assert svc.stdout.readline().strip()==b'ready'
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--disable-gpu'])
