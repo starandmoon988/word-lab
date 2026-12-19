@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="用自己的词表测词义、听写和语境。发现认得却用不准的单词，集中复习并导出错题。"><meta name="theme-color" content="#196348">
+<link rel="canonical" href="https://starandmoon988.github.io/word-lab/free/">
 <title>Word Lab · 假熟词检测官</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect x='2' y='2' width='36' height='36' rx='10' fill='%232F6E4E'/%3E%3Cpath d='M9 14.5L14.2 26.5L19.5 16L20.8 18.6' stroke='%23FFFFFF' stroke-width='3.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M20.8 18.6L24.6 26.5L31.4 12.2' stroke='%23E6AF65' stroke-width='3.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
@@ -400,6 +401,7 @@ body.home-view #import-panel #shot-text{width:100%;height:114px;max-height:350px
 </style>
 <style>.diag{display:flex;gap:8px}.diag div{flex:1;background:#eff5ee;padding:12px 6px;text-align:center;border-radius:12px;font-size:13px}.diag b{display:block;font-size:18px}.pro-body textarea{width:100%;height:80px;display:block;margin:6px 0 14px}.pro-body{overflow-wrap:anywhere}.demo-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.demo-tools button{font-size:13px}.demo-tools small{margin-right:auto;color:#53735d}body:not(.home-view) .demo-tools{display:none}@media print{body>*:not(#pro-modal),#pro-modal button,#pro-modal details{display:none!important}#pro-modal[open],.pro-body{position:static!important;display:block!important;max-height:none!important;height:auto!important;overflow:visible!important;border:0!important}}</style><style>[hidden]{display:none!important}#quiz-exit-btn{touch-action:manipulation;transition:none;min-height:42px}#shot-text:focus{outline:2px solid #478462}#shot-anchor{margin-top:14px}</style><style>body:not(.home-view) #quick-links,body:not(.home-view) #settings-open-btn{display:none!important}#next-bottom-row{position:sticky;bottom:8px;width:fit-content;margin-left:auto}#next{min-height:42px;box-shadow:0 3px 10px #163a2525}</style></head>
 <body class="home-view">
+<aside id="entry-note" hidden style="background:#ffefce;color:#193f32;padding:10px 16px;text-align:center;font-size:14px;line-height:1.7"></aside>
 
 
 <div class="wrap">
@@ -1814,7 +1816,7 @@ function renderProModal(){
 
 }
 function shareLab(){
- const msg='这句里的 issue 是什么意思？\nThe publisher will issue a revised edition next month.\n来 Word Lab 测测假熟词，免费免登录。\n'+(location.protocol==='file:'?'https://starandmoon988.github.io/word-lab/free/':location.origin+location.pathname);
+ const msg='这句里的 issue 是什么意思？\nThe publisher will issue a revised edition next month.\n来 Word Lab 测测假熟词，免费免登录。\n'+'https://starandmoon988.github.io/word-lab/free/';
  showPanel('邀请朋友一起测','只分享例题和网址，不含学习记录。','<textarea readonly id="inviteMsg" rows="6">'+esc(msg)+'</textarea><button id="copyLab">复制邀请</button>');
  $('copyLab').onclick=async()=>{try{await navigator.clipboard.writeText(msg);$('account-note').textContent='已复制'}catch{$('inviteMsg').select();$('account-note').textContent='请手动复制选中的文字'}}
 }
@@ -6001,7 +6003,18 @@ home();
 
 
 
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+{
+ const note=document.getElementById('entry-note');
+ if(location.protocol==='file:'||location.hostname!=='starandmoon988.github.io'){
+   note.innerHTML='<a style="color:inherit;font-weight:bold" href="https://starandmoon988.github.io/word-lab/free/" target="_blank" rel="noopener">打开 Word Lab 正式版 ↗</a>　不同入口的记录独立保存。换入口前请先导出学习记录。';
+ }else{
+   try{
+    if(localStorage.getItem(KEY)||localStorage.getItem(CUSTOM_LIBS_KEY))note.innerHTML='此浏览器有旧版数据。<a style="color:inherit" href="../?legacy=1" target="_blank" rel="noopener">打开旧版查看或备份</a>。恢复备份会替换当前记录，请先导出。';
+   }catch{}
+ }
+ note.hidden=!note.innerHTML;
+}
+window.addEventListener('pageshow' ,e=>{if(e.persisted)location.reload()});
 
 </script>
 
