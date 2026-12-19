@@ -599,7 +599,7 @@ const CONTEXT=[
 ];
 
 const RARE_SENSES={
-  "issue":{"meaning":"发布；发行","stem":"在 “The authority issued a warning.” 中，issue 表示？","usage":"issue a warning / issue a report","note":"Issue 作动词表示正式发布、颁布警告或报告。"},
+  "issue":{"meaning":"发布；发行","stem":"在 “The authority issued a warning.” 中，issue 表示？","usage":"issue a warning / issue a report","note":"Issue 作动词表示正式发出警告或发布报告。","paraphrase":"issue a warning = give a formal warning（正式发出警告）；issue a report = publish a report（发布报告）。","distractors":["撤回；收回","转发；转交","核实；确认"]},
   "measure":{"meaning":"措施；办法","stem":"在 “The government introduced new measures.” 中，measure 表示？","usage":"take measures / preventive measures","note":"Measure 作可数名词时常表示“措施、举措”。"},
   "nerve":{"meaning":"勇气；胆量","stem":"在 “She had the nerve to challenge the decision.” 中，nerve 表示？","usage":"have the nerve to do something","note":"Nerve 除“神经”外，还可表示“勇气、胆量”。"},
   "gesture":{"meaning":"表示；姿态（友好或善意）","stem":"在 “The donation was a gesture of goodwill.” 中，gesture 表示？","usage":"a gesture of goodwill","note":"Gesture 除“手势”外，还常指表达情感或善意的“举动、表示”。"},
@@ -2283,6 +2283,7 @@ function answerDetails(q,ok,given,correct){
   const loc=L(),lang=currentLang();
   let x=WORDS.find(z=>z.w===q.w)||BUILTIN_IELTS_DICT[q.w]||{w:q.w,zh:'',syn:''},parts=[];
   const meaning=(lang==='zh'&&q.rare)?RARE_SENSES[q.w].meaning:wordMeaning(x,lang);
+  const rareSense=lang==='zh'&&q.rare?RARE_SENSES[q.w]:null;
   if(q.silent)return '<p>'+esc(q.q.replace('___',q.a))+'</p>'+(lang==='zh'?'<p>'+esc(q.ex)+'</p>':'');
   const willTestContextNext=activeQueue.some((st,qi)=>qi>activeQueuePos&&st.stage===3);
   if(q.type==='spell'){
@@ -2294,31 +2295,34 @@ function answerDetails(q,ok,given,correct){
     }
     parts.push(`<p style="margin-bottom:4px"><b>${esc(loc.detailSyn)}</b></p>${synonymDetails(x)}`);
   }else if(stage===1||q.skill==='meaning'||q.label===loc.qLabelMeaning||q.label?.includes('第一轮')){
-    if(lang==='zh'&&q.rare){
-      parts.push(`<p><b>常见搭配：</b>${esc(RARE_SENSES[q.w].usage)}</p>`);
-      parts.push(`<p><b>熟词僻义说明：</b>${esc(RARE_SENSES[q.w].note)}</p>`);
-    }
-    if(x.example){
-      if(willTestContextNext){
-        const noteTxt=lang==='zh'?'（例句将在后续「语境填空」环节考察，先牢记核心词义与同义替换）':(lang==='ko'?'(예문은 이어지는 문맥 테스트에서 출제됩니다)':'(Example sentence reserved for the upcoming Context Cloze round.)');
-        parts.push(`<p class="muted">${esc(noteTxt)}</p>`);
-      }else{
-        parts.push(`<p><b>${esc(loc.detailEx)}</b>${esc(x.example)}</p>`);
-        const exMean=lang==='ko'?(x.koExample||''):(lang==='zh'?(x.cnExample||''):'');
-        if(exMean)parts.push(`<p><b>${esc(loc.detailMean)}</b>${esc(exMean)}</p>`);
+    if(rareSense){
+      parts.push(`<p><b>常见搭配：</b>${esc(rareSense.usage)}</p>`);
+      parts.push(`<p><b>熟词僻义说明：</b>${esc(rareSense.note)}</p>`);
+      if(rareSense.paraphrase)parts.push(`<p><b>本题可替换表达：</b>${esc(rareSense.paraphrase)}</p>`);
+    }else{
+      if(x.example){
+        if(willTestContextNext){
+          const noteTxt=lang==='zh'?'（例句将在后续「语境填空」环节考察，先牢记核心词义与同义替换）':(lang==='ko'?'(예문은 이어지는 문맥 테스트에서 출제됩니다)':'(Example sentence reserved for the upcoming Context Cloze round.)');
+          parts.push(`<p class="muted">${esc(noteTxt)}</p>`);
+        }else{
+          parts.push(`<p><b>${esc(loc.detailEx)}</b>${esc(x.example)}</p>`);
+          const exMean=lang==='ko'?(x.koExample||''):(lang==='zh'?(x.cnExample||''):'');
+          if(exMean)parts.push(`<p><b>${esc(loc.detailMean)}</b>${esc(exMean)}</p>`);
+        }
       }
+      if(lang!=='en'&&x.definition){
+        parts.push(`<p><b>English:</b> ${esc(x.definition)}</p>`);
+      }
+      parts.push(`<p style="margin-bottom:4px"><b>${esc(loc.detailSyn)}</b></p>${synonymDetails(x)}`);
     }
-    if(lang!=='en'&&x.definition){
-      parts.push(`<p><b>English:</b> ${esc(x.definition)}</p>`);
-    }
-    parts.push(`<p style="margin-bottom:4px"><b>${esc(loc.detailSyn)}</b></p>${synonymDetails(x)}`);
     parts.push(distractorDetails(q));
     parts.push(rareOptionNote(q));
   }else{
     if(q.translation)parts.push(`<p><b>${esc(loc.detailMean)}</b>${esc(q.translation)}</p>`);
     if(q.point&&lang==='zh')parts.push(`<p><b>考察重点：</b>${esc(q.point)}</p>`);
     if(q.ex&&(lang==='zh'||!/[\u3400-\u9fff]/.test(q.ex)))parts.push(`<p><b>${esc(loc.detailEx)}</b>${esc(q.ex)}</p>`);
-    parts.push(`<p style="margin-bottom:4px"><b>${esc(loc.detailSyn)}</b></p>${synonymDetails(x)}`);
+    // Cloze feedback must not borrow unaligned headword-level synonyms.
+    if(!(q.type==='single'&&q.optionKind==='word'&&q.translation))parts.push(`<p style="margin-bottom:4px"><b>${esc(loc.detailSyn)}</b></p>${synonymDetails(x)}`);
     parts.push(obstacleDetails(q));
     if(q.type==='single'&&q.opts){
       const otherWords=q.opts.filter(t=>t!==q.w&&(WORDS.some(z=>z.w===t)||BUILTIN_IELTS_DICT[t]));
@@ -4649,7 +4653,7 @@ function makeMeaning(w,variant=0){
   if(rare){
     const senses=rare.meaning.split(/[；;，、]/).map(v=>v.trim()).filter(Boolean);
     const smartPool=pickSmartDistractors(x,'meaning',`rare:${w}`).filter(v=>v!==meaning&&!senses.some(m=>v.includes(m)));
-    let o=renewedOptions(rare.meaning,smartPool.concat(FALLBACK_ZH_DISTRACTORS),`rare:opts:${w}`);
+    let o=renewedOptions(rare.meaning,rare.distractors||smartPool.concat(FALLBACK_ZH_DISTRACTORS),`rare:opts:${w}`);
     return {w,type:'single',q:rare.stem,opts:o,optionKind:'zh',a:o.indexOf(rare.meaning),ex:rare.note,label:'第一轮 · 中文识义 · 熟词僻义',rare:true};
   }
   let o=pickSmartDistractors(x,'meaning',`meaning:${lang}:${w}`,loc.fallbacks);
@@ -4745,7 +4749,7 @@ function makeSetMeaning(item,index){
   const rare=lang==='zh'?RARE_SENSES[item.w]:null;
   if(rare){
     const smartPool=pickSmartDistractors(item,'meaning',`rare:${item.w}`).filter(v=>v!==rare.meaning);
-    const options=renewedOptions(rare.meaning,smartPool.concat(FALLBACK_ZH_DISTRACTORS),`rare:set:${item.w}`);
+    const options=renewedOptions(rare.meaning,rare.distractors||smartPool.concat(FALLBACK_ZH_DISTRACTORS),`rare:set:${item.w}`);
     return {w:item.w,type:'single',q:rare.stem,opts:options,optionKind:'zh',a:options.indexOf(rare.meaning),ex:rare.note,label:'第一轮 · 熟词僻义',rare:true};
   }
   return makeMeaning(item.w,0);
